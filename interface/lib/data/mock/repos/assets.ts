@@ -20,6 +20,7 @@ import { headlineOf, summaryOf, volatilityBucket, volatilityOf, yieldOf } from "
 export { summaryOf, volatilityBucket };
 import { SRC } from "../fixtures/sources";
 import { delay, hash, prng } from "../util";
+import { passports } from "../fixtures/passports";
 
 function matches(a: Asset, q: AssetQuery): boolean {
   const s = summaryOf(a);
@@ -200,6 +201,7 @@ export function createAssetRepository(): AssetRepository {
       if (!a) throw new Error(`Unknown asset ${id}`);
       return delay(briefFor(a));
     },
+    getPassport: (id) => delay(passports.get(id) ?? null),
     async compare(ids) {
       const list = ids.map((id) => assetById.get(id)).filter((a): a is Asset => !!a);
       return delay(compare(list));

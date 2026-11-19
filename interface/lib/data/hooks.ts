@@ -36,6 +36,17 @@ export const keys = {
   user: ["user"] as const,
   prefs: ["prefs"] as const,
   onboarding: ["onboarding"] as const,
+  kyc: ["kyc"] as const,
+  passport: (id: AssetId) => ["passport", id] as const,
+  orders: ["orders"] as const,
+  balance: ["balance"] as const,
+  bankAccounts: ["bank-accounts"] as const,
+  approvedBanks: ["approved-banks"] as const,
+  withdrawals: ["withdrawals"] as const,
+  listings: ["listings"] as const,
+  listing: (id: string) => ["listing", id] as const,
+  billing: ["billing"] as const,
+  plans: ["plans"] as const,
 };
 
 export function useThreads() {
@@ -170,4 +181,60 @@ export function useInvalidateStrategy() {
       qc.invalidateQueries({ queryKey: ["audit"] }),
       qc.invalidateQueries({ queryKey: keys.watchItems }),
     ]);
+}
+
+export function useKyc() {
+  const r = useRepositories();
+  return useQuery({ queryKey: keys.kyc, queryFn: () => r.compliance.getProfile() });
+}
+export function usePassport(id: AssetId) {
+  const r = useRepositories();
+  return useQuery({ queryKey: keys.passport(id), queryFn: () => r.assets.getPassport(id) });
+}
+export function useOrders() {
+  const r = useRepositories();
+  return useQuery({ queryKey: keys.orders, queryFn: () => r.trading.listOrders() });
+}
+export function useBalance() {
+  const r = useRepositories();
+  return useQuery({ queryKey: keys.balance, queryFn: () => r.banking.getBalance() });
+}
+export function useBankAccounts() {
+  const r = useRepositories();
+  return useQuery({ queryKey: keys.bankAccounts, queryFn: () => r.banking.listAccounts() });
+}
+export function useApprovedBanks() {
+  const r = useRepositories();
+  return useQuery({ queryKey: keys.approvedBanks, queryFn: () => r.banking.listApprovedBanks(), staleTime: Infinity });
+}
+export function useWithdrawals() {
+  const r = useRepositories();
+  return useQuery({ queryKey: keys.withdrawals, queryFn: () => r.banking.listWithdrawals() });
+}
+export function useListings() {
+  const r = useRepositories();
+  return useQuery({ queryKey: keys.listings, queryFn: () => r.listings.listMine() });
+}
+export function useListing(id: string) {
+  const r = useRepositories();
+  return useQuery({ queryKey: keys.listing(id), queryFn: () => r.listings.get(id) });
+}
+export function useBilling() {
+  const r = useRepositories();
+  return useQuery({ queryKey: keys.billing, queryFn: () => r.billing.get() });
+}
+export function usePlans() {
+  const r = useRepositories();
+  return useQuery({ queryKey: keys.plans, queryFn: () => r.billing.plans(), staleTime: Infinity });
+}
+
+/** After any money-moving or compliance change, refresh everything that can show it. */
+export function useInvalidateAccount() {
+  const qc = useQueryClient();
+  return () =>
+    Promise.all(
+      [keys.kyc, keys.orders, keys.balance, keys.bankAccounts, keys.withdrawals, keys.listings, keys.billing, keys.portfolio, keys.positions, keys.user, ["audit"], ["exposure"], ["search"], ["passport"], ["listing"], ["asset"], ["quote"], ["withdraw-elig"], ["withdraw-preview"]].map((k) =>
+        qc.invalidateQueries({ queryKey: k }),
+      ),
+    );
 }

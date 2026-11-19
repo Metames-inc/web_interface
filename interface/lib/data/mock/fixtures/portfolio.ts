@@ -7,7 +7,7 @@ import type { AssetId } from "@/types/asset";
 import { ratio, type CurrencyCode, type Money } from "@/types/money";
 import type { Account, AccountId, FxRate, Portfolio, PortfolioId, Position } from "@/types/portfolio";
 import { MOCK_NOW_ISO } from "../clock";
-import { AED, GBP, SAR, USD, getAsset } from "./assets";
+import { AED, EUR, GBP, SAR, USD, getAsset } from "./assets";
 import { headlineOf } from "@/lib/assets/derive";
 export { headlineOf };
 import { SRC } from "./sources";
@@ -25,6 +25,7 @@ export const fxRates: FxRate[] = [
   { base: GBP, quote: USD, rate: 1.27, asOf: MOCK_NOW_ISO, sourceId: SRC.fx },
   { base: AED, quote: USD, rate: 0.2723, asOf: MOCK_NOW_ISO, sourceId: SRC.fx },
   { base: SAR, quote: USD, rate: 0.2667, asOf: MOCK_NOW_ISO, sourceId: SRC.fx },
+  { base: EUR, quote: USD, rate: 1.08, asOf: MOCK_NOW_ISO, sourceId: SRC.fx },
 ];
 
 export function fxToUsd(c: CurrencyCode): number {
@@ -42,7 +43,7 @@ interface Holding {
 }
 
 // Bond quantities are in units of 100 nominal; price is per 100 nominal.
-const holdings: Holding[] = [
+export const holdings: Holding[] = [
   { account: "ac_core", assetId: "eq_nvli", qty: "400", cost: 121.5 },
   { account: "ac_core", assetId: "eq_hldu", qty: "900", cost: 58.2 },
   { account: "ac_core", assetId: "eq_mrtg", qty: "1500", cost: 41.1 },
@@ -60,7 +61,7 @@ const holdings: Holding[] = [
   { account: "ac_mena", assetId: "eq_qsrp", qty: "3000", cost: 91.2 },
 ];
 
-export const CASH: Money = fromMajor(84250, USD);
+export let CASH: Money = fromMajor(84250, USD);
 
 function build(): { positions: Position[]; portfolio: Portfolio } {
   const draft = holdings.map((h, i) => {
@@ -123,4 +124,40 @@ function build(): { positions: Position[]; portfolio: Portfolio } {
   return { positions, portfolio };
 }
 
-export const { positions, portfolio } = build();
+export let positions: Position[];
+export let portfolio: Portfolio;
+function rebuild() {
+  const r = build();
+  positions = r.positions;
+  portfolio = r.portfolio;
+}
+rebuild();
+
+/** Applies a simulated fill (ledger mutation in the mock only). ES live bindings update importers. */
+export function applySimulatedFill(f: { assetId: string; side: "buy" | "sell"; quantity: string; netCashBase: Money }) {
+  const i = holdings.findIndex((h) => h.assetId === f.assetId);
+  const q = Number(f.quantity);
+  const price = Math.abs(f.netCashBase.minor) / 100 / q;
+  if (f.side === "buy") {
+    if (i >= 0) {
+      const h = holdings[i]!;
+      const newQty = Number(h.qty) + q;
+      h.cost = (h.cost * Number(h.qty) + price * q / fxToUsd(getAsset(h.assetId).currency)) / newQty;
+      h.qty = String(newQty);
+    } else {
+      holdings.push({ account: "ac_core", assetId: f.assetId, qty: f.quantity, cost: price / fxToUsd(getAsset(f.assetId).currency) });
+    }
+  } else if (i >= 0) {
+    const left = Number(holdings[i]!.qty) - q;
+    if (left <= 0) holdings.splice(i, 1);
+    else holdings[i]!.qty = String(left);
+  }
+  CASH = add(CASH, f.netCashBase);
+  rebuild();
+}
+
+/** Cash leaves the portfolio when a withdrawal is paid. */
+export function applyCashMovement(delta: Money) {
+  CASH = add(CASH, delta);
+  rebuild();
+}

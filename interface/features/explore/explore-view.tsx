@@ -17,6 +17,8 @@ import { useAssetSearch } from "@/lib/data/hooks";
 import { t } from "@/lib/i18n";
 import { useAppRouter } from "@/lib/nav";
 import { useContextStore } from "@/stores/context.store";
+import { LayoutGrid, Rows3 } from "lucide-react";
+import { PassportCard } from "./passport-card";
 import { ASSET_CLASSES, ccy, ratio, type AssetClass, type AssetQuery, type AssetSummary, type Region, type VolatilityBucket } from "@/types";
 
 const REGIONS: Region[] = ["North America", "Europe", "Middle East", "Global"];
@@ -29,6 +31,7 @@ export function ExploreView() {
   const [minYield, setMinYield] = useState("any");
   const [vol, setVol] = useState<VolatilityBucket[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
+  const [view, setView2] = useState<"table" | "cards">("table");
   const router = useAppRouter();
   const setView = useContextStore((s) => s.setView);
   useEffect(() => setView({ kind: "view", route: "/explore", label: "Explore" }), [setView]);
@@ -106,7 +109,14 @@ export function ExploreView() {
           <Button variant="ghost" onClick={() => { setText(""); setClasses([]); setRegion("any"); setCurrency("any"); setMinYield("any"); setVol([]); }}>Reset filters</Button>
         </section>
         <section aria-label="Results" className="min-w-0">
-          {isLoading ? <LoadingBlock rows={8} /> : isError || !data ? <ErrorState onRetry={() => void refetch()} /> : (
+          <div role="group" aria-label="View" className="mb-3 inline-flex rounded-sm border border-border-strong p-0.5">
+            {([["table", "Table", <Rows3 key="t" className="size-4" strokeWidth={1.5} aria-hidden />], ["cards", "Asset cards", <LayoutGrid key="c" className="size-4" strokeWidth={1.5} aria-hidden />]] as const).map(([v, label, icon]) => (
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => setView2(v)} className={view === v ? "inline-flex h-8 items-center gap-1.5 rounded-[4px] bg-accent-subtle px-3 text-13 font-medium text-text-primary" : "inline-flex h-8 items-center gap-1.5 rounded-[4px] px-3 text-13 text-text-secondary hover:text-text-primary"}>{icon}{label}</button>
+            ))}
+          </div>
+          {isLoading ? <LoadingBlock rows={8} /> : isError || !data ? <ErrorState onRetry={() => void refetch()} /> : view === "cards" ? (
+            data.items.length === 0 ? <EmptyState title="No assets match" /> : <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">{data.items.map((a) => <li key={a.id}><PassportCard a={a} /></li>)}</ul>
+          ) : (
             <DataTable
               data={data.items}
               columns={columns}

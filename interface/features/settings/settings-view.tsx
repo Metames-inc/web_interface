@@ -10,27 +10,46 @@ import { Field } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { LoadingBlock } from "@/components/ui/skeleton";
 import { DISCLAIMER_FULL } from "@/lib/copy/legal";
-import { keys, usePrefs, useUser } from "@/lib/data/hooks";
+import { keys, usePrefs } from "@/lib/data/hooks";
 import { useRepositories } from "@/lib/data/provider";
-import { useAppRouter } from "@/lib/nav";
+import { useAppRouter, useAppSearchParams } from "@/lib/nav";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { VerificationPanel } from "@/features/account/verification-panel";
+import { BankingPanel } from "@/features/account/banking-panel";
+import { TaxPanel } from "@/features/account/tax-panel";
+import { BillingPanel } from "@/features/account/billing-panel";
 import { useContextStore } from "@/stores/context.store";
 import { useUiStore } from "@/stores/ui.store";
-import { ccy, type Jurisdiction, type Preferences } from "@/types";
+import { ccy, type Preferences } from "@/types";
 
 export function SettingsView() {
   const ui = useUiStore();
   const { data: prefs } = usePrefs();
-  const { data: user } = useUser();
   const r = useRepositories();
   const qc = useQueryClient();
   const router = useAppRouter();
+  const params = useAppSearchParams();
   const setView = useContextStore((s) => s.setView);
   useEffect(() => setView({ kind: "view", route: "/settings", label: "Settings" }), [setView]);
   const save = async (patch: Partial<Preferences>) => { await r.user.updatePreferences(patch); qc.invalidateQueries({ queryKey: keys.prefs }); };
 
+  const tab = params.get("tab") ?? "general";
   return (
-    <Page className="max-w-3xl">
+    <Page className="max-w-4xl">
       <PageHeader title="Settings" />
+      <Tabs value={tab} onValueChange={(v) => router.replace(v === "general" ? "/settings" : `/settings?tab=${v}`)}>
+        <TabsList aria-label="Settings sections">
+          <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="verification">Verification</TabsTrigger>
+          <TabsTrigger value="banking">Bank accounts</TabsTrigger>
+          <TabsTrigger value="tax">Tax</TabsTrigger>
+          <TabsTrigger value="billing">Billing</TabsTrigger>
+        </TabsList>
+        <TabsContent value="verification"><VerificationPanel /></TabsContent>
+        <TabsContent value="banking"><BankingPanel /></TabsContent>
+        <TabsContent value="tax"><TaxPanel /></TabsContent>
+        <TabsContent value="billing"><BillingPanel /></TabsContent>
+        <TabsContent value="general" className="flex flex-col gap-6">
       <Card>
         <CardHeader title="Appearance" />
         <CardBody className="grid gap-4 sm:grid-cols-2">
@@ -43,7 +62,6 @@ export function SettingsView() {
         <CardBody className="grid gap-4 sm:grid-cols-2">
           <Field label="Locale" hint="Number and date formats.">{({ id, describedBy }) => <Select id={id} aria-describedby={describedBy} value={ui.locale} onValueChange={(v) => ui.setLocale(v as "en-US" | "en-GB")} options={[{ value: "en-US", label: "English (United States)" }, { value: "en-GB", label: "English (United Kingdom)" }]} />}</Field>
           <Field label="Base currency" hint="The sample portfolio is valued in USD in this version.">{({ id, describedBy }) => <Select id={id} aria-describedby={describedBy} value={prefs?.baseCurrency ?? "USD"} onValueChange={(v) => void save({ baseCurrency: ccy(v) })} options={["USD", "GBP", "EUR", "AED", "SAR"].map((c) => ({ value: c, label: c }))} />}</Field>
-          <Field label="Residency" hint="Affects which assets are covered.">{({ id, describedBy }) => <Select id={id} aria-describedby={describedBy} value={user?.residency ?? "none"} onValueChange={async (v) => { await r.user.saveOnboarding({ residency: v === "none" ? null : (v as Jurisdiction) }); qc.invalidateQueries({ queryKey: keys.user }); }} options={[{ value: "none", label: "Not set" }, { value: "US", label: "United States" }, { value: "UK", label: "United Kingdom" }, { value: "AE", label: "United Arab Emirates" }, { value: "SA", label: "Saudi Arabia" }, { value: "EU", label: "European Union" }]} />}</Field>
         </CardBody>
       </Card>
       <Card>
@@ -70,6 +88,8 @@ export function SettingsView() {
         <CardHeader title="Disclaimers" description="Final wording is pending legal review." />
         <CardBody className="flex flex-col gap-3 text-13 text-text-secondary">{DISCLAIMER_FULL.split("\n\n").map((p) => <p key={p}>{p}</p>)}</CardBody>
       </Card>
+        </TabsContent>
+      </Tabs>
     </Page>
   );
 }

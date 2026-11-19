@@ -25,4 +25,4 @@ pnpm verify         # typecheck, lint, unit tests, build (includes contrast and 
 pnpm test:e2e       # Playwright: axe accessibility, keyboard, screenshots (needs a production build)
 ```
 
-Status: Phases 1–4 complete (full simulated interface). Reports in `docs/phase-reports/`.
+Status: Phases 1–4 and 6 complete (full simulated interface with transactions, compliance, tax, payouts, listings and billing). Reports in `docs/phase-reports/`.

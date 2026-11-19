@@ -187,7 +187,19 @@ export function DataTable<T extends RowData>({
                   <tr
                     key={row.id}
                     onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-                    className={cn("border-b border-border last:border-b-0 hover:bg-surface-hover", onRowClick && "cursor-pointer")}
+                    {...(onRowClick
+                      ? {
+                          tabIndex: 0,
+                          "aria-label": `Open ${String(primary?.sortValue?.(row.original) ?? "row")}`,
+                          onKeyDown: (e: React.KeyboardEvent) => {
+                            if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                              e.preventDefault();
+                              onRowClick(row.original);
+                            }
+                          },
+                        }
+                      : {})}
+                    className={cn("border-b border-border last:border-b-0 hover:bg-surface-hover focus-visible:bg-surface-hover", onRowClick && "cursor-pointer")}
                   >
                     {visible.map((vc) => {
                       const col = byId.get(vc.id)!;

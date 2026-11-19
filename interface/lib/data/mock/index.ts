@@ -11,6 +11,7 @@ import {
 } from "./repos/misc";
 import { createPortfolioRepository } from "./repos/portfolio";
 import { createStrategyRepository } from "./repos/strategies";
+import { createBankingRepository, createBillingRepository, createComplianceRepository, createListingRepository, createTradingRepository } from "./repos/account";
 
 export function createMockRepositories(): Repositories {
   return {
@@ -24,5 +25,10 @@ export function createMockRepositories(): Repositories {
     memory: createMemoryRepository(),
     user: createUserRepository(),
     sources: createSourceRepository(),
+    compliance: createComplianceRepository(),
+    trading: createTradingRepository(),
+    banking: createBankingRepository(),
+    listings: createListingRepository(),
+    billing: createBillingRepository(),
   };
 }

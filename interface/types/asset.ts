@@ -13,7 +13,11 @@ export const ASSET_CLASSES = [
 ] as const;
 export type AssetClass = (typeof ASSET_CLASSES)[number];
 
-export type Jurisdiction = "US" | "UK" | "AE" | "SA" | "EU" | "OTHER";
+export type Jurisdiction = "US" | "UK" | "DE" | "FR" | "AE" | "SA" | "EU" | "OTHER";
+/** Jurisdictions with compliance and tax rules in this version (owner decision, D25). */
+export const SUPPORTED_JURISDICTIONS = ["US", "UK", "DE", "FR", "AE"] as const;
+export type SupportedJurisdiction = (typeof SUPPORTED_JURISDICTIONS)[number];
+export const JURISDICTION_LABEL: Record<Jurisdiction, string> = { US: "United States", UK: "United Kingdom", DE: "Germany", FR: "France", AE: "United Arab Emirates", SA: "Saudi Arabia", EU: "European Union (other)", OTHER: "Other" };
 export type Region = "North America" | "Europe" | "Middle East" | "Asia Pacific" | "Global";
 export type VolatilityBucket = "low" | "moderate" | "high";
 

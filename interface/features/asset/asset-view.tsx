@@ -23,6 +23,11 @@ import { useContextStore } from "@/stores/context.store";
 import type { Asset, AssetId, AssetRelationship, ISODateTime, Sourced } from "@/types";
 import { assertNever } from "@/types";
 import { AssetPriceChart } from "@/features/portfolio/charts";
+import { OrderTicket } from "@/features/trading/order-ticket";
+import { TaxEstimateCard } from "@/features/tax/tax-estimate-card";
+import { DocumentsPanel, PassportPanel } from "./passport";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { toMajor } from "@/lib/money/money";
 
 interface Metric { label: string; value: NumValue | { kind: "text"; value: string }; src?: Sourced<unknown> }
 
@@ -158,6 +163,7 @@ export function AssetView({ id }: { id: AssetId }) {
   const router = useAppRouter();
   const { now } = useFormatPrefs();
   const [briefOpen, setBriefOpen] = useState(false);
+  const [ticket, setTicket] = useState<null | "buy" | "sell">(null);
   const setView = useContextStore((s) => s.setView);
   useEffect(() => {
     if (a) setView({ kind: "asset", assetId: a.id, label: a.name });
@@ -201,7 +207,15 @@ export function AssetView({ id }: { id: AssetId }) {
               {watching ? <BookmarkCheck strokeWidth={1.5} aria-hidden /> : <Bookmark strokeWidth={1.5} aria-hidden />}{watching ? "On watchlist" : "Add to watchlist"}
             </Button>
             <Button onClick={() => router.push(`/compare?ids=${a.id}`)}><Columns3 strokeWidth={1.5} aria-hidden />Compare</Button>
-            <Button variant="primary" onClick={() => router.push(`/strategies/new?asset=${a.id}`)}><Workflow strokeWidth={1.5} aria-hidden />Draft strategy</Button>
+            <Button onClick={() => router.push(`/strategies/new?asset=${a.id}`)}><Workflow strokeWidth={1.5} aria-hidden />Draft strategy</Button>
+            {(a.class === "private_company" || a.class === "real_estate") ? (
+              <Button variant="primary" onClick={() => setTicket("buy")}><ArrowUpRight strokeWidth={1.5} aria-hidden />Request subscription</Button>
+            ) : (
+              <>
+                <Button variant="primary" onClick={() => setTicket("buy")}><ArrowUpRight strokeWidth={1.5} aria-hidden />Simulate buy</Button>
+                <Button onClick={() => setTicket("sell")} disabled={!held}><ArrowDownRight strokeWidth={1.5} aria-hidden />Simulate sell</Button>
+              </>
+            )}
           </div>
         </div>
         {restricted && <StaleBanner>This asset class is not available for your residency ({user?.residency}). Information is shown for reference only.</StaleBanner>}
@@ -234,6 +248,8 @@ export function AssetView({ id }: { id: AssetId }) {
         </CardBody>
       </Card>
 
+      {ticket && <OrderTicket key={ticket} asset={a} side={ticket} open={!!ticket} onOpenChange={(v) => !v && setTicket(null)} />}
+
       <Tabs defaultValue="overview">
         <TabsList aria-label="Asset sections">
           <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -241,6 +257,9 @@ export function AssetView({ id }: { id: AssetId }) {
           <TabsTrigger value="risks">Risks</TabsTrigger>
           <TabsTrigger value="relationships">Relationships</TabsTrigger>
           <TabsTrigger value="news">News & Events</TabsTrigger>
+          <TabsTrigger value="passport">Passport</TabsTrigger>
+          <TabsTrigger value="documents">Documents</TabsTrigger>
+          <TabsTrigger value="tax">Tax</TabsTrigger>
           <TabsTrigger value="sources">Sources</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="flex flex-col gap-4">
@@ -302,6 +321,9 @@ export function AssetView({ id }: { id: AssetId }) {
             )}
           </Section>
         </TabsContent>
+        <TabsContent value="passport"><PassportPanel id={a.id} /></TabsContent>
+        <TabsContent value="documents"><DocumentsPanel id={a.id} /></TabsContent>
+        <TabsContent value="tax"><TaxEstimateCard asset={a} {...(held ? { defaultGain: Math.max(0, toMajor(held.unrealizedPnlBase)) } : {})} /></TabsContent>
         <TabsContent value="sources">
           <Section title="Sources used on this page">
             <ul className="flex flex-col gap-3">

@@ -17,6 +17,7 @@ import { useContextStore } from "@/stores/context.store";
 import type { ExposureDimension, Position } from "@/types";
 import { PortfolioPerformanceChart } from "./charts";
 import { ExposureBars } from "./exposure-bars";
+import { CashCard, OrdersCard } from "@/features/account/cash-and-orders";
 
 const EXPOSURES: { dim: ExposureDimension; title: string }[] = [
   { dim: "asset_class", title: "Asset class" },
@@ -75,6 +76,11 @@ export function PortfolioView() {
           <StatValue label="Cash" value={{ kind: "money", value: pf.cash.value }} />
         </CardBody>
       </Card>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <CashCard />
+        <OrdersCard />
+      </div>
 
       <section aria-labelledby="risks-h" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">

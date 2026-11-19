@@ -5,6 +5,23 @@
  */
 import type {
   AIMessage,
+  AssetPassport,
+  BankAccount,
+  BillingState,
+  EligibilityRequest,
+  EligibilityResult,
+  InvestorStatus,
+  KycProfile,
+  KycTier,
+  Listing,
+  Order,
+  OrderQuote,
+  OrderRequest,
+  PayoutBreakdown,
+  Plan,
+  TaxProfile,
+  Withdrawal,
+  Money,
   Alert,
   AlertId,
   Asset,
@@ -70,6 +87,8 @@ export interface AssetRepository {
   getEvents(id: AssetId, page?: PageReq): Promise<Page<AssetEvent>>;
   getBrief(id: AssetId): Promise<AIMessage>;
   compare(ids: AssetId[]): Promise<Comparison>;
+  /** Ownership, dates, structure, eligibility and documents ("asset card"). */
+  getPassport(id: AssetId): Promise<AssetPassport | null>;
 }
 
 export interface PortfolioRepository {
@@ -156,6 +175,58 @@ export interface SourceRepository {
   getMany(ids: SourceId[]): Promise<Source[]>;
 }
 
+/** KYC (3 tiers), investor classification and tax profile. Reviews are simulated in the MVP. */
+export interface ComplianceRepository {
+  getProfile(): Promise<KycProfile>;
+  submitStep(tier: KycTier, input: { fields: Record<string, string>; documents: { kind: string; fileName: string }[] }): Promise<KycProfile>;
+  /** Mock-only: stands in for the KYC provider's decision webhook. */
+  simulateDecision(tier: KycTier, approve: boolean): Promise<KycProfile>;
+  updateInvestor(patch: Partial<InvestorStatus>): Promise<KycProfile>;
+  updateTax(patch: Partial<TaxProfile>): Promise<KycProfile>;
+  check(req: EligibilityRequest): Promise<EligibilityResult>;
+}
+
+/** Brokerage gateway. The mock simulates fills; a licensed partner implementation replaces it. */
+export interface TradingRepository {
+  quote(req: OrderRequest): Promise<OrderQuote>;
+  /** Requires the user's explicit confirmation; rejected if any compliance check blocks. */
+  place(req: OrderRequest, confirmation: { acknowledgedRisks: boolean }): Promise<Order>;
+  listOrders(): Promise<Order[]>;
+}
+
+/** Payout accounts at regulated banks and withdrawals. Simulated in the MVP. */
+export interface BankingRepository {
+  getBalance(): Promise<{ available: Money; pendingDistributions: Money; items: { label: string; amount: Money; payDate: string; withheldAtSource: Money }[] }>;
+  listApprovedBanks(): Promise<{ name: string; country: string; regulator: string }[]>;
+  listAccounts(): Promise<BankAccount[]>;
+  addAccount(input: { holderName: string; bankName: string; country: string; currency: string; scheme: BankAccount["scheme"]; number: string }): Promise<BankAccount>;
+  /** Mock-only: confirms the two micro-deposits. */
+  verifyAccount(id: string, amounts: [number, number]): Promise<BankAccount>;
+  removeAccount(id: string): Promise<void>;
+  previewWithdrawal(amount: Money, accountId: string): Promise<PayoutBreakdown>;
+  withdraw(amount: Money, accountId: string): Promise<Withdrawal>;
+  listWithdrawals(): Promise<Withdrawal[]>;
+}
+
+/** User-listed assets: private placements with moderation (owner decision D25). */
+export interface ListingRepository {
+  listMine(): Promise<Listing[]>;
+  get(id: string): Promise<Listing | null>;
+  create(input: Omit<Listing, "id" | "status" | "reviewNotes" | "createdAt" | "updatedAt" | "assetId">): Promise<Listing>;
+  update(id: string, patch: Partial<Listing>): Promise<Listing>;
+  submit(id: string): Promise<Listing>;
+  /** Mock-only: stands in for the compliance reviewer. */
+  simulateReview(id: string, outcome: "approve" | "request_changes"): Promise<Listing>;
+  withdraw(id: string): Promise<Listing>;
+}
+
+export interface BillingRepository {
+  get(): Promise<BillingState>;
+  plans(): Promise<Plan[]>;
+  changePlan(id: Plan["id"]): Promise<BillingState>;
+  setVatId(vatId: string): Promise<BillingState>;
+}
+
 export interface Repositories {
   assets: AssetRepository;
   portfolio: PortfolioRepository;
@@ -167,4 +238,9 @@ export interface Repositories {
   memory: MemoryRepository;
   user: UserRepository;
   sources: SourceRepository;
+  compliance: ComplianceRepository;
+  trading: TradingRepository;
+  banking: BankingRepository;
+  listings: ListingRepository;
+  billing: BillingRepository;
 }

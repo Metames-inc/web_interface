@@ -20,6 +20,13 @@ export const ROUTES = [
   { path: "/activity", name: "activity" },
   { path: "/memory", name: "memory" },
   { path: "/settings", name: "settings" },
+  { path: "/settings?tab=verification", name: "settings-verification" },
+  { path: "/settings?tab=banking", name: "settings-banking" },
+  { path: "/settings?tab=tax", name: "settings-tax" },
+  { path: "/settings?tab=billing", name: "settings-billing" },
+  { path: "/listings", name: "listings" },
+  { path: "/listings/new", name: "listing-new" },
+  { path: "/listings/ls_1", name: "listing-detail" },
   { path: "/onboarding", name: "onboarding" },
   { path: "/design-system", name: "design-system" },
 ];

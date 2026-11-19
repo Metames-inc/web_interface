@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BookMarked, Columns3, Compass, LogIn, MessageSquare, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Pencil, PieChart,
+  BookMarked, Building2, Columns3, Compass, LogIn, MessageSquare, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Pencil, PieChart,
   Pin, PinOff, Plus, Radar, ScrollText, Settings, Trash2, Workflow,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -25,6 +25,7 @@ export const NAV: { href: string; label: string; icon: ReactNode }[] = [
   { href: "/explore", label: t.nav.explore, icon: <Compass strokeWidth={1.5} /> },
   { href: "/compare", label: t.nav.compare, icon: <Columns3 strokeWidth={1.5} /> },
   { href: "/strategies", label: t.nav.strategies, icon: <Workflow strokeWidth={1.5} /> },
+  { href: "/listings", label: "Listings", icon: <Building2 strokeWidth={1.5} /> },
   { href: "/monitoring", label: t.nav.monitoring, icon: <Radar strokeWidth={1.5} /> },
   { href: "/activity", label: t.nav.activity, icon: <ScrollText strokeWidth={1.5} /> },
   { href: "/memory", label: t.nav.memory, icon: <BookMarked strokeWidth={1.5} /> },

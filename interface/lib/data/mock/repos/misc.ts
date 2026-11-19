@@ -12,6 +12,7 @@ import { auditEvents } from "../fixtures/audit";
 import { memoryConsent, memoryItems } from "../fixtures/memory";
 import { alerts, freshness, watchItems } from "../fixtures/monitoring";
 import { sources } from "../fixtures/sources";
+import { kyc } from "../fixtures/account";
 import { appendAudit, delay, nowIso } from "../util";
 
 export function createWatchlistRepository(): WatchlistRepository {
@@ -133,7 +134,7 @@ export function createMemoryRepository(): MemoryRepository {
 }
 
 export function createUserRepository(): UserRepository {
-  const user: User = { id: "usr_demo" as UserId, displayName: "Demo user", initials: "DU", residency: null };
+  const user: User = { id: "usr_demo" as UserId, displayName: "Demo user", initials: "DU", residency: kyc.tax.residency };
   const prefs: Preferences = {
     theme: "dark",
     density: "comfortable",
@@ -143,7 +144,7 @@ export function createUserRepository(): UserRepository {
   };
   const onboarding: OnboardingState = { completed: false, skippedSteps: [], goals: [], horizon: null, riskTolerance: null, residency: null, useSamplePortfolio: true };
   return {
-    getCurrentUser: () => delay(user),
+    getCurrentUser: () => delay({ ...user, residency: kyc.tax.residency }),
     getPreferences: () => delay(prefs),
     async updatePreferences(patch) {
       Object.assign(prefs, patch);
@@ -152,7 +153,7 @@ export function createUserRepository(): UserRepository {
     getOnboarding: () => delay(onboarding),
     async saveOnboarding(patch) {
       Object.assign(onboarding, patch);
-      if (patch.residency !== undefined) user.residency = patch.residency;
+      if (patch.residency !== undefined) { user.residency = patch.residency; kyc.tax.residency = patch.residency; }
       return delay(onboarding);
     },
   };
