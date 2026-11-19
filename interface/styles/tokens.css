@@ -1,0 +1,141 @@
+/*
+ * AssetsAI design tokens — the ONLY file allowed to contain colour literals.
+ * Enforced by scripts/check-no-hex.ts. Contrast verified by scripts/contrast.ts
+ * (report: ../docs/contrast-report.md).
+ *
+ * Layers:
+ *   1. Brand primitives (section 4.1 of the brief) — never referenced by components.
+ *   2. Semantic tokens per theme — the only colours components may use.
+ *
+ * Theme is set by [data-theme] on <html> (or on a subtree, used by /design-system). Dark is the default (ASSUMPTION, brief 4.3).
+ */
+
+:root {
+  /* ---- 1. Brand primitives ---------------------------------------------- */
+  --brand-obsidian: #0a0a0a;
+  --brand-graphite: #2b2b2b;
+  --brand-slate: #6b7280;
+  --brand-mist: #f5f5f5;
+  --brand-white: #ffffff;
+  --brand-electric-blue: #00bfff;
+
+  /* ---- Type, shape, motion, density (theme-independent) ------------------ */
+  --font-size-12: 0.75rem;
+  --font-size-13: 0.8125rem;
+  --font-size-14: 0.875rem;
+  --font-size-16: 1rem;
+  --font-size-20: 1.25rem;
+  --font-size-24: 1.5rem;
+  --font-size-32: 2rem;
+  --font-size-40: 2.5rem;
+
+  --shape-radius-sm: 6px;
+  --shape-radius-md: 8px;
+
+  --motion-fast: 120ms;
+  --motion-base: 160ms;
+  --motion-slow: 200ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1); /* ease-out */
+
+  /* Density: comfortable (default) */
+  --control-h: 2.25rem; /* 36px */
+  --control-h-sm: 1.75rem; /* 28px */
+  --row-h: 2.5rem; /* 40px */
+  --cell-px: 0.75rem;
+  --card-p: 1.25rem;
+  --stack-gap: 1rem;
+}
+
+:root[data-density="compact"] {
+  --control-h: 2rem; /* 32px */
+  --control-h-sm: 1.5rem; /* 24px — WCAG 2.5.8 minimum target */
+  --row-h: 2rem;
+  --cell-px: 0.5rem;
+  --card-p: 0.75rem;
+  --stack-gap: 0.75rem;
+}
+
+/* ---- 2a. Dark theme (default) ------------------------------------------- */
+:root,
+:root[data-theme="dark"],
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: var(--brand-obsidian);
+  --surface: #111111;
+  --surface-raised: #1a1a1a;
+  --surface-hover: #222222;
+  --border: var(--brand-graphite); /* decorative hairlines only (1.40:1) */
+  --border-strong: var(--brand-slate); /* control boundaries, ≥3:1 */
+
+  --text-primary: var(--brand-mist);
+  --text-secondary: #a3a3a3; /* replaces Slate for body text (Slate fails on Graphite) */
+  --text-muted: #8a8f98;
+
+  --accent: var(--brand-electric-blue); /* graphics: indicators, focus series */
+  --accent-fill: var(--brand-electric-blue); /* primary button fill */
+  --accent-on: var(--brand-obsidian); /* text on accent-fill */
+  --accent-subtle: #0b2a36; /* active nav / selected row background */
+  --accent-text: var(--brand-electric-blue);
+
+  /* ASSUMPTION — needs brand approval: desaturated, non-casino signal colours */
+  --positive: #4caf8a;
+  --negative: #d9776b;
+  --warning: #d4a54a;
+  --info: #8ab4cf;
+  --simulation: #d4b062;
+
+  --focus-ring: var(--brand-electric-blue);
+  --overlay: rgb(0 0 0 / 0.64);
+
+  --chart-focus: var(--brand-electric-blue);
+  --chart-context-1: #a3a3a3;
+  --chart-context-2: var(--brand-slate);
+  --chart-context-3: #8a8f98;
+  --chart-grid: var(--brand-graphite);
+
+  --skeleton: #222222;
+}
+
+/* ---- 2b. Light theme ---------------------------------------------------- */
+:root[data-theme="light"],
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: var(--brand-white);
+  --surface: var(--brand-mist);
+  --surface-raised: var(--brand-white);
+  --surface-hover: #ebebeb;
+  --border: #e5e5e5;
+  --border-strong: var(--brand-slate);
+
+  --text-primary: var(--brand-obsidian);
+  --text-secondary: #525252;
+  --text-muted: #5c616b; /* Slate is 4.43:1 on Mist — fails, so derived */
+
+  /* Electric Blue is 2.12:1 on White: not usable for text or meaningful graphics
+     in light mode. Derived shades of the same hue are used instead. */
+  --accent: #0088b5; /* ≥3:1 for indicators and chart focus series */
+  --accent-fill: var(--brand-electric-blue); /* label carries meaning, fill is brand */
+  --accent-on: var(--brand-obsidian);
+  --accent-subtle: #e0f4fc;
+  --accent-text: #006a9e;
+
+  /* ASSUMPTION — needs brand approval */
+  --positive: #1a6b4a;
+  --negative: #a63d35;
+  --warning: #8a5a00;
+  --info: #2f5f80;
+  --simulation: #7a5c00;
+
+  --focus-ring: #006a9e;
+  --overlay: rgb(10 10 10 / 0.4);
+
+  --chart-focus: #0088b5;
+  --chart-context-1: var(--brand-slate);
+  --chart-context-2: #7d828b;
+  --chart-context-3: #525252;
+  --chart-grid: #e5e5e5;
+
+  --skeleton: #ebebeb;
+}
