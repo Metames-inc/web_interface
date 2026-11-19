@@ -31,12 +31,21 @@ function recomputeLevel(p: KycProfile) {
 
 const isPrivate = (a: Asset) => a.class === "private_company" || a.class === "real_estate";
 
-function check(req: Parameters<ComplianceRepository["check"]>[0]) {
+function volume30dUsd(): number {
+  const since = now().getTime() - 30 * 86_400_000;
+  return orders.filter((o) => o.request.side === "buy" && new Date(o.createdAt).getTime() >= since).reduce((s, o) => s + Math.abs(o.quote.netCashBase.minor) / 100, 0);
+}
+function withdrawnTodayUsd(): number {
+  const day = now().toISOString().slice(0, 10);
+  return withdrawals.filter((w) => w.createdAt.slice(0, 10) === day).reduce((s, w) => s + w.breakdown.gross.minor / 100, 0);
+}
+
+export function check(req: Parameters<ComplianceRepository["check"]>[0]) {
   const a = req.assetId ? assetById.get(req.assetId) : undefined;
   return evaluateEligibility(
     { ...req, ...(a ? { assetClass: a.class, assetCountry: a.country, isPrivatePlacement: isPrivate(a) } : {}) },
     kyc,
-    { now: now(), ...(a?.restrictedIn ? { restrictedIn: a.restrictedIn } : {}), isUsDomiciledFund: a?.class === "etf" && a.country === "US" },
+    { now: now(), ...(a?.restrictedIn ? { restrictedIn: a.restrictedIn } : {}), isUsDomiciledFund: a?.class === "etf" && a.country === "US", volume30dUsd: volume30dUsd(), withdrawnTodayUsd: withdrawnTodayUsd() },
   );
 }
 
@@ -56,6 +65,12 @@ export function createComplianceRepository(): ComplianceRepository {
       s.decidedAt = nowIso();
       if (!approve) s.rejectionReason = "The document image was unreadable. Upload a clearer copy.";
       else delete s.rejectionReason;
+      if (approve && tier === "advanced" && s.fields.country) {
+        // Tax residency is fixed to the country proven by the verified address (D34).
+        kyc.tax.residency = s.fields.country as KycProfile["tax"]["residency"];
+        kyc.tax.residencySource = "verified";
+        kyc.tax.residencyVerifiedAt = nowIso();
+      }
       if (approve && tier === "enhanced") {
         const f = s.fields;
         if (f.usAccredited) kyc.investor.usAccredited = f.usAccredited as never;
@@ -74,6 +89,9 @@ export function createComplianceRepository(): ComplianceRepository {
       return delay(kyc);
     },
     async updateTax(patch) {
+      if (patch.residency !== undefined && kyc.tax.residencySource === "verified" && patch.residency !== kyc.tax.residency) {
+        throw new Error("Your tax residency is fixed to your verified address. To change it, verify a new proof of address.");
+      }
       Object.assign(kyc.tax, patch);
       appendAudit({ actor: "user", action: "tax.profile", summary: "Updated tax profile", parameters: Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, String(v)])), status: "success" });
       return delay(kyc);
@@ -82,7 +100,7 @@ export function createComplianceRepository(): ComplianceRepository {
   };
 }
 
-function quoteFor(req: OrderRequest): OrderQuote {
+export function quoteFor(req: OrderRequest): OrderQuote {
   const a = assetById.get(req.assetId);
   if (!a) throw new Error(`Unknown asset ${req.assetId}`);
   // Private placements are priced per unit of 1.00 in the asset's currency: quantity = amount invested.
@@ -205,7 +223,7 @@ export function createBankingRepository(): BankingRepository {
     },
     previewWithdrawal: (amount, accountId) => delay(breakdown(amount, accountId)),
     async withdraw(amount, accountId) {
-      const elig = check({ action: "withdraw" });
+      const elig = check({ action: "withdraw", amountUsd: amount.minor / 100 });
       if (!elig.allowed) throw new Error(elig.checks.find((c) => c.severity === "block")?.explanation);
       const acct = bankAccounts.find((b) => b.id === accountId);
       if (acct?.status !== "verified") throw new Error("Verify the bank account first.");

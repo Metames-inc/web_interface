@@ -2,7 +2,7 @@
 
 import {
   BookMarked, Building2, Columns3, Compass, LogIn, MessageSquare, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Pencil, PieChart,
-  Pin, PinOff, Plus, Radar, ScrollText, Settings, Trash2, Workflow,
+  CreditCard, Pin, PinOff, Plus, Radar, ScrollText, Settings, ShieldCheck, Trash2, Workflow,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -12,6 +12,7 @@ import { DialogContent, DialogRoot } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { MenuContent, MenuItem, MenuLabel, MenuRoot, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { Tooltip } from "@/components/ui/tooltip";
+import { QuickAsk } from "./quick-ask";
 import { keys, useThreads, useUser } from "@/lib/data/hooks";
 import { useRepositories } from "@/lib/data/provider";
 import { t } from "@/lib/i18n";
@@ -156,6 +157,12 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: { collapsed:
         )}
       </div>
 
+      {!collapsed && (
+        <div className="px-3 pb-3">
+          <QuickAsk {...(onNavigate ? { onSent: onNavigate } : {})} />
+        </div>
+      )}
+
       <nav aria-label="Main" className="px-3">
         <ul className="flex flex-col gap-0.5">
           {NAV.map((n) => (
@@ -188,7 +195,7 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: { collapsed:
       </div>
 
       <div className="flex flex-col gap-0.5 border-t border-border p-3">
-        <NavItem href="/settings" label={t.nav.settings} icon={<Settings strokeWidth={1.5} />} collapsed={collapsed} {...(onNavigate ? { onNavigate } : {})} />
+        {/* Settings live in the account menu only (D35). */}
         <MenuRoot>
           <MenuTrigger asChild>
             <button type="button" className={cn("flex h-10 items-center gap-2.5 rounded-sm px-2 text-left hover:bg-surface-hover", collapsed && "justify-center px-0")}>
@@ -205,7 +212,10 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: { collapsed:
           </MenuTrigger>
           <MenuContent align="start" side="top">
             <MenuLabel>Demo user · sample data</MenuLabel>
-            <MenuItem icon={<Settings strokeWidth={1.5} />} onSelect={() => { onNavigate?.(); router.push("/settings"); }}>Settings</MenuItem>
+            <MenuItem icon={<Settings strokeWidth={1.5} />} onSelect={() => { onNavigate?.(); router.push("/settings/general"); }}>Settings</MenuItem>
+            <MenuItem icon={<ShieldCheck strokeWidth={1.5} />} onSelect={() => { onNavigate?.(); router.push("/settings/verification"); }}>Verification</MenuItem>
+            <MenuItem icon={<CreditCard strokeWidth={1.5} />} onSelect={() => { onNavigate?.(); router.push("/settings/billing"); }}>Billing</MenuItem>
+            <MenuSeparator />
             <MenuItem icon={<LogIn strokeWidth={1.5} />} onSelect={() => { onNavigate?.(); router.push("/onboarding"); }}>Restart onboarding</MenuItem>
           </MenuContent>
         </MenuRoot>

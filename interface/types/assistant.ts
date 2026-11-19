@@ -4,6 +4,9 @@ import type { PortfolioId } from "./portfolio";
 import type { MemoryItemId } from "./memory";
 import type { SourceId } from "./source";
 import type { StrategyId, StrategySpecDraft } from "./strategy";
+import type { OrderQuote, OrderRequest } from "./trading";
+import type { EligibilityResult } from "./compliance";
+import type { Money } from "./money";
 
 export type ThreadId = string & { readonly __thread: true };
 
@@ -29,8 +32,9 @@ export type AIBlock =
       type: "suggestion";
       items: {
         label: string;
-        action: "open_compare" | "draft_strategy" | "add_watchlist" | "open_asset";
+        action: "open_compare" | "draft_strategy" | "add_watchlist" | "open_asset" | "navigate";
         assetIds?: AssetId[];
+        href?: string;
       }[];
     })
   | (BlockBase & { type: "asset_card"; assetId: AssetId })
@@ -43,7 +47,13 @@ export type AIBlock =
     })
   | (BlockBase & { type: "exposure"; portfolioId: PortfolioId; dimension: string })
   | (BlockBase & { type: "strategy_draft"; draft: StrategySpecDraft })
-  | (BlockBase & { type: "notice"; tone: "partial" | "out_of_coverage"; text: string });
+  | (BlockBase & { type: "notice"; tone: "partial" | "out_of_coverage"; text: string })
+  /** Action drafts: the assistant prepares, the user confirms in the UI (D36). */
+  | (BlockBase & { type: "order_draft"; request: OrderRequest; quote: OrderQuote })
+  | (BlockBase & { type: "payout_draft"; amount: Money })
+  | (BlockBase & { type: "tax_estimate"; assetId: AssetId; amount: number; kind: "capital_gain" | "dividend" })
+  | (BlockBase & { type: "eligibility"; assetId: AssetId; result: EligibilityResult })
+  | (BlockBase & { type: "kyc_status" });
 
 export interface ContextUsed {
   portfolio?: { portfolioId: PortfolioId; fields: string[] };

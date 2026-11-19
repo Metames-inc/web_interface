@@ -33,6 +33,9 @@ export interface InvestorStatus {
 
 export interface TaxProfile {
   residency: Jurisdiction | null;
+  /** Self-declared at Basic; fixed to the verified country once Advanced is approved (D34). */
+  residencySource: "self_declared" | "verified";
+  residencyVerifiedAt?: ISODateTime;
   tinMasked?: string;
   usPerson: boolean;
   /** FATCA/CRS self-certification (W-9 for US persons, W-8BEN / CRS form otherwise). */

@@ -9,12 +9,12 @@ const USD = ccy("USD");
 export const kyc: KycProfile = {
   level: "basic",
   steps: {
-    basic: { tier: "basic", status: "approved", submittedAt: daysAgo(41), decidedAt: daysAgo(41), fields: { fullName: "Demo User", dateOfBirth: "1988-04-12", email: "demo@example.com", phone: "+971 ••• ••• 123" }, documents: [] },
+    basic: { tier: "basic", status: "approved", submittedAt: daysAgo(41), decidedAt: daysAgo(41), fields: { fullName: "Demo User", dateOfBirth: "1988-04-12", email: "demo@example.com", phone: "+971 ••• ••• 123", country: "AE" }, documents: [] },
     advanced: { tier: "advanced", status: "not_started", fields: {}, documents: [] },
     enhanced: { tier: "enhanced", status: "not_started", fields: {}, documents: [] },
   },
   investor: { usAccredited: "unknown", euClient: "retail", ukCategory: "not_set", aeProfessional: false, knowledgeTestPassed: false },
-  tax: { residency: "AE", usPerson: false, selfCertification: "none", wrappers: ["none"], incomeBand: "higher" },
+  tax: { residency: "AE", residencySource: "self_declared", usPerson: false, selfCertification: "none", wrappers: ["none"], incomeBand: "higher" },
 };
 
 export const orders: Order[] = [];

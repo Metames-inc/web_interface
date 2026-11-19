@@ -8,7 +8,10 @@ import { LoadingBlock } from "@/components/ui/skeleton";
 import { useInvalidateAccount, useKyc } from "@/lib/data/hooks";
 import { useRepositories } from "@/lib/data/provider";
 import { dividendWithholdingRate, TAX_YEAR, VAT_ON_FEES } from "@/lib/tax/estimate";
-import { formatPct } from "@/lib/format";
+import { formatDate, formatPct } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
+import { AppLink } from "@/lib/nav";
+import { ShieldCheck } from "lucide-react";
 import { JURISDICTION_LABEL, SUPPORTED_JURISDICTIONS, type Jurisdiction, type SupportedJurisdiction, type TaxProfile } from "@/types";
 
 export function TaxPanel() {
@@ -25,7 +28,15 @@ export function TaxPanel() {
       <Card>
         <CardHeader title="Tax residency and status" description={`Used for compliance checks, withholding rates and tax estimates (${TAX_YEAR} rules).`} />
         <CardBody className="grid gap-4 sm:grid-cols-2">
-          <Field label="Country of tax residence">{({ id }) => <Select id={id} value={res ?? "none"} onValueChange={async (v) => { await save({ residency: v === "none" ? null : (v as Jurisdiction) }); await r.user.saveOnboarding({ residency: v === "none" ? null : (v as Jurisdiction) }); await invalidate(); }} options={[{ value: "none", label: "Not set" }, ...(["US", "UK", "DE", "FR", "AE", "SA", "OTHER"] as Jurisdiction[]).map((j) => ({ value: j, label: JURISDICTION_LABEL[j] }))]} />}</Field>
+          {t.residencySource === "verified" ? (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-13 font-medium">Country of tax residence</span>
+              <span className="flex flex-wrap items-center gap-2 text-14">{res ? JURISDICTION_LABEL[res] : "Not set"}<Badge tone="positive"><ShieldCheck strokeWidth={1.5} aria-hidden />Verified</Badge></span>
+              <span className="text-12 text-text-muted">Fixed by your verified proof of address{t.residencyVerifiedAt ? ` on ${formatDate(t.residencyVerifiedAt, { timeZone: "UTC" })}` : ""}. To change it, verify a new address in <AppLink href="/settings/verification" className="text-accent-text underline">Verification</AppLink>.</span>
+            </div>
+          ) : (
+            <Field label="Country of tax residence" hint="Self-declared while you explore. It is fixed to your verified country once Advanced verification is approved.">{({ id, describedBy }) => <Select id={id} aria-describedby={describedBy} value={res ?? "none"} onValueChange={async (v) => { await save({ residency: v === "none" ? null : (v as Jurisdiction) }); await r.user.saveOnboarding({ residency: v === "none" ? null : (v as Jurisdiction) }); await invalidate(); }} options={[{ value: "none", label: "Not set" }, ...(["US", "UK", "DE", "FR", "AE", "SA", "OTHER"] as Jurisdiction[]).map((j) => ({ value: j, label: JURISDICTION_LABEL[j] }))]} />}</Field>
+          )}
           <Field label="Income tax band" hint="Determines the rate used in estimates.">{({ id, describedBy }) => <Select id={id} aria-describedby={describedBy} value={t.incomeBand} onValueChange={(v) => void save({ incomeBand: v as TaxProfile["incomeBand"] })} options={[{ value: "basic", label: "Basic" }, { value: "higher", label: "Higher" }, { value: "additional", label: "Additional / top" }]} />}</Field>
           <Field label="Tax identification number" hint="Stored masked. Not sent anywhere in this preview.">{({ id, describedBy }) => <Input id={id} aria-describedby={describedBy} defaultValue={t.tinMasked ?? ""} placeholder="e.g. last 4 digits only" onBlur={(e) => e.target.value && void save({ tinMasked: `•••• ${e.target.value.slice(-4)}` })} />}</Field>
           <Field label="FATCA / CRS self-certification">{({ id }) => <Select id={id} value={t.selfCertification} onValueChange={(v) => void save({ selfCertification: v as TaxProfile["selfCertification"] })} options={[{ value: "none", label: "Not provided" }, { value: "w9", label: "W-9 (US person)" }, { value: "w8ben", label: "W-8BEN (non-US person, treaty rate)" }, { value: "crs", label: "CRS self-certification" }]} />}</Field>

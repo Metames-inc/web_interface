@@ -153,7 +153,7 @@ export function createUserRepository(): UserRepository {
     getOnboarding: () => delay(onboarding),
     async saveOnboarding(patch) {
       Object.assign(onboarding, patch);
-      if (patch.residency !== undefined) { user.residency = patch.residency; kyc.tax.residency = patch.residency; }
+      if (patch.residency !== undefined && kyc.tax.residencySource !== "verified") { user.residency = patch.residency; kyc.tax.residency = patch.residency; }
       return delay(onboarding);
     },
   };

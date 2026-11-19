@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { useContextStore } from "@/stores/context.store";
 import { Composer } from "./composer";
-import { suggestedPrompts } from "./suggested";
+import { actionPrompts, suggestedPrompts } from "./suggested";
 import { useStartThread } from "./use-start-thread";
 import { useEffect } from "react";
 
@@ -28,7 +28,7 @@ export function AssistantHome() {
       </div>
       <Composer onSend={go} autoFocus />
       <section aria-labelledby="suggested-h" className="flex flex-col gap-2">
-        <h2 id="suggested-h" className="text-12 font-medium tracking-wide text-text-muted uppercase">{attached.length ? "Suggested for the attached context" : "Try asking"}</h2>
+        <h2 id="suggested-h" className="text-12 font-medium tracking-wide text-text-muted uppercase">{attached.length ? "Suggested for the attached context" : "Research"}</h2>
         <div className="grid gap-2 sm:grid-cols-2">
           {suggestedPrompts(attached).map((s) => (
             <Button key={s.label} variant="secondary" className="h-auto min-h-(--control-h) justify-start py-2 text-left whitespace-normal" onClick={() => go(s.text)}>
@@ -37,6 +37,17 @@ export function AssistantHome() {
           ))}
         </div>
       </section>
+      {!attached.length && (
+        <section aria-labelledby="act-h" className="flex flex-col gap-2">
+          <h2 id="act-h" className="text-12 font-medium tracking-wide text-text-muted uppercase">Act through the assistant</h2>
+          <p className="text-13 text-text-secondary">The assistant prepares orders, payouts and checks. You confirm every action, and execution is simulated.</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {actionPrompts().map((s) => (
+              <Button key={s.label} variant="secondary" className="h-auto min-h-(--control-h) justify-start py-2 text-left whitespace-normal" onClick={() => go(s.text)}>{s.label}</Button>
+            ))}
+          </div>
+        </section>
+      )}
       <DisclaimerLine className="text-center" />
     </div>
   );

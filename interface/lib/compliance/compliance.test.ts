@@ -11,7 +11,7 @@ const base = (over: Partial<KycProfile> = {}): KycProfile => ({
   level: "advanced",
   steps: {} as KycProfile["steps"],
   investor: { usAccredited: "unknown", euClient: "retail", ukCategory: "not_set", aeProfessional: false, knowledgeTestPassed: false },
-  tax: { residency: "US", usPerson: true, selfCertification: "w9", wrappers: ["none"], incomeBand: "higher" },
+  tax: { residency: "US", residencySource: "verified", usPerson: true, selfCertification: "w9", wrappers: ["none"], incomeBand: "higher" },
   ...over,
 });
 
@@ -90,5 +90,22 @@ describe("banking validation", () => {
 describe("settlement", () => {
   it("skips weekends", () => {
     expect(addBusinessDays(new Date("2026-11-13T21:00:00Z"), 1)).toBe("2026-11-16");
+  });
+});
+
+describe("tier access (D33)", () => {
+  it("Basic cannot trade; Advanced trades listed equities but not crypto; Enhanced trades crypto", () => {
+    expect(evaluateEligibility({ action: "buy", assetClass: "equity", amountUsd: 1000 }, base({ level: "basic" }), { now }).allowed).toBe(false);
+    expect(evaluateEligibility({ action: "buy", assetClass: "equity", amountUsd: 1000 }, base({ level: "advanced" }), { now }).allowed).toBe(true);
+    const crypto = evaluateEligibility({ action: "buy", assetClass: "crypto", amountUsd: 1000 }, base({ level: "advanced" }), { now });
+    expect(crypto.allowed).toBe(false);
+    expect(crypto.requiredTier).toBe("enhanced");
+    expect(evaluateEligibility({ action: "buy", assetClass: "crypto", amountUsd: 1000 }, base({ level: "enhanced" }), { now }).allowed).toBe(true);
+  });
+  it("enforces per-order and 30-day limits for Advanced", () => {
+    const big = evaluateEligibility({ action: "buy", assetClass: "equity", amountUsd: 30_000 }, base(), { now });
+    expect(big.checks.find((c) => c.id === "order-limit")?.severity).toBe("block");
+    const month = evaluateEligibility({ action: "buy", assetClass: "equity", amountUsd: 20_000 }, base(), { now, volume30dUsd: 90_000 });
+    expect(month.checks.find((c) => c.id === "monthly-limit")?.severity).toBe("block");
   });
 });

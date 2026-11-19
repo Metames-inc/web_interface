@@ -192,7 +192,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         onAsk={(text) => void startThread(text, ctxForPrompt)}
         items={[
           ...NAV.map((n) => ({ id: `nav-${n.href}`, group: "Go to", label: n.label, icon: n.icon, onSelect: () => router.push(n.href) })),
-          { id: "nav-settings", group: "Go to", label: "Settings", onSelect: () => router.push("/settings") },
+          { id: "nav-settings", group: "Go to", label: "Settings", onSelect: () => router.push("/settings/general") },
+          { id: "nav-verification", group: "Go to", label: "Verification", onSelect: () => router.push("/settings/verification") },
           { id: "new-strategy", group: "Actions", label: "Draft a simulated strategy", onSelect: () => router.push("/strategies/new") },
           { id: "onboarding", group: "Actions", label: "Restart onboarding", onSelect: () => router.push("/onboarding") },
         ]}

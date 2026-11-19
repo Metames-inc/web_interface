@@ -14,7 +14,9 @@ import { useInvalidateAccount, useKyc } from "@/lib/data/hooks";
 import { useRepositories } from "@/lib/data/provider";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils/cn";
-import type { KycStep, KycTier } from "@/types";
+import { TIER_ACCESS } from "@/lib/compliance/tiers";
+import { JURISDICTION_LABEL, type Jurisdiction, type KycStep, type KycTier } from "@/types";
+import { Check } from "lucide-react";
 
 const TIERS: { tier: KycTier; title: string; unlocks: string; needs: string }[] = [
   { tier: "basic", title: "Basic", unlocks: "Assistant, research, sample portfolio, public documents.", needs: "Name, date of birth, contact details, residency." },
@@ -37,7 +39,8 @@ function FileField({ label, value, onChange }: { label: string; value: string; o
   );
 }
 
-function AdvancedForm({ onSubmit }: { onSubmit: (fields: Record<string, string>, docs: { kind: string; fileName: string }[]) => void }) {
+function AdvancedForm({ declaredCountry, onSubmit }: { declaredCountry: string; onSubmit: (fields: Record<string, string>, docs: { kind: string; fileName: string }[]) => void }) {
+  const [country, setCountry] = useState(declaredCountry);
   const [address, setAddress] = useState("");
   const [nationality, setNationality] = useState("");
   const [idType, setIdType] = useState("passport");
@@ -48,6 +51,7 @@ function AdvancedForm({ onSubmit }: { onSubmit: (fields: Record<string, string>,
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Country of residence" hint="Must match your proof of address. Once approved, your tax residency is fixed to this country.">{({ id, describedBy }) => <Select id={id} aria-describedby={describedBy} value={country} onValueChange={setCountry} options={(["AE", "UK", "US", "DE", "FR", "SA", "OTHER"] as Jurisdiction[]).map((j) => ({ value: j, label: JURISDICTION_LABEL[j] }))} />}</Field>
         <Field label="Residential address">{({ id }) => <Input id={id} value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" />}</Field>
         <Field label="Nationality">{({ id }) => <Input id={id} value={nationality} onChange={(e) => setNationality(e.target.value)} />}</Field>
         <Field label="ID document type">{({ id }) => <Select id={id} value={idType} onValueChange={setIdType} options={[{ value: "passport", label: "Passport" }, { value: "national_id", label: "National ID card / Emirates ID" }, { value: "driving_licence", label: "Driving licence" }]} />}</Field>
@@ -59,7 +63,7 @@ function AdvancedForm({ onSubmit }: { onSubmit: (fields: Record<string, string>,
           <span className="text-12 text-text-muted">The camera is not used in this preview.</span>
         </div>
       </div>
-      <div><Button variant="primary" disabled={!ok} onClick={() => onSubmit({ address, nationality, idType, liveness: "passed" }, [{ kind: idType, fileName: idFile }, { kind: "proof_of_address", fileName: poaFile }])}>Submit for review</Button></div>
+      <div><Button variant="primary" disabled={!ok} onClick={() => onSubmit({ country, address, nationality, idType, liveness: "passed" }, [{ kind: idType, fileName: idFile }, { kind: "proof_of_address", fileName: poaFile }])}>Submit for review</Button></div>
     </div>
   );
 }
@@ -128,6 +132,19 @@ export function VerificationPanel() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2"><span className="text-14">Current level:</span><KycBadge level={kyc.level} /></div>
+      <section aria-label="What each level unlocks" className="grid gap-3 md:grid-cols-3">
+        {(["basic", "advanced", "enhanced"] as const).map((tier) => {
+          const a = TIER_ACCESS[tier];
+          const current = kyc.level === tier;
+          return (
+            <div key={tier} className={cn("flex flex-col gap-2 rounded-md border p-3", current ? "border-accent bg-accent-subtle" : "border-border bg-surface-raised")}>
+              <div className="flex items-center justify-between gap-2"><span className="text-14 font-semibold">{a.label}</span>{current && <Badge tone="accent">Your level</Badge>}</div>
+              <p className="text-13 text-text-secondary">{a.summary}</p>
+              <ul className="flex flex-col gap-1 text-13">{a.features.map((f) => <li key={f} className="flex items-start gap-1.5"><Check className="mt-0.5 size-3.5 shrink-0 text-positive" strokeWidth={2} aria-hidden />{f}</li>)}</ul>
+            </div>
+          );
+        })}
+      </section>
       <ol className="flex flex-col gap-4">
         {TIERS.map((t, i) => {
           const step = kyc.steps[t.tier];
@@ -150,7 +167,7 @@ export function VerificationPanel() {
                   {step.status === "rejected" && <p role="alert" className="text-13 text-negative">{step.rejectionReason} Submit again below.</p>}
                   {(step.status === "not_started" || step.status === "rejected") && (
                     !prevOk ? <p className="text-13 text-text-muted">Complete the previous level first.</p> :
-                    t.tier === "advanced" ? <AdvancedForm onSubmit={(f, d) => submit("advanced", f, d)} /> :
+                    t.tier === "advanced" ? <AdvancedForm declaredCountry={kyc.tax.residency ?? "AE"} onSubmit={(f, d) => submit("advanced", f, d)} /> :
                     t.tier === "enhanced" ? <EnhancedForm residency={kyc.tax.residency} onSubmit={(f, d) => submit("enhanced", f, d)} /> : null
                   )}
                 </CardBody>

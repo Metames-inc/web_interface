@@ -14,6 +14,7 @@ import { useMemory, useToggleWatchlist } from "@/lib/data/hooks";
 import { t } from "@/lib/i18n";
 import { useAppRouter } from "@/lib/nav";
 import type { AIBlock, ContextUsed, ExposureDimension, ISODateTime, MessageOutcome } from "@/types";
+import { EligibilityBlock, KycStatusBlock, OrderDraftBlock, PayoutDraftBlock, TaxBlock } from "./action-blocks";
 
 function Label({ children }: { children: string }) {
   return <h4 className="text-12 font-medium tracking-wide text-text-secondary uppercase">{children}</h4>;
@@ -35,6 +36,7 @@ function Suggestions({ block }: { block: Extract<AIBlock, { type: "suggestion" }
               const ids = it.assetIds ?? [];
               if (it.action === "open_compare") router.push(`/compare?ids=${ids.join(",")}`);
               else if (it.action === "open_asset" && ids[0]) router.push(`/assets/${ids[0]}`);
+              else if (it.action === "navigate" && it.href) router.push(it.href);
               else if (it.action === "draft_strategy") router.push(`/strategies/new${ids[0] ? `?asset=${ids[0]}` : ""}`);
               else if (it.action === "add_watchlist" && ids[0]) {
                 await toggle.mutateAsync({ id: ids[0], on: true });
@@ -100,6 +102,16 @@ export function BlockView({ block, streaming }: { block: AIBlock; streaming?: bo
       );
     case "strategy_draft":
       return <StrategyDraftCard draft={block.draft} />;
+    case "order_draft":
+      return <OrderDraftBlock block={block} />;
+    case "payout_draft":
+      return <PayoutDraftBlock block={block} />;
+    case "tax_estimate":
+      return <TaxBlock block={block} />;
+    case "eligibility":
+      return <EligibilityBlock block={block} />;
+    case "kyc_status":
+      return <KycStatusBlock />;
     case "notice":
       return (
         <div role="status" className="flex items-start gap-2 rounded-sm border border-warning px-3 py-2 text-13 text-text-primary">

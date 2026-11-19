@@ -13,9 +13,12 @@ describe("transactions layer (simulated)", () => {
     const q1 = await r.trading.quote(req);
     expect(q1.allowed).toBe(false);
     expect(q1.checks.find((c) => c.id === "kyc")?.severity).toBe("block");
-    await r.compliance.submitStep("advanced", { fields: { address: "Dubai" }, documents: [{ kind: "passport", fileName: "passport.jpg" }] });
+    await r.compliance.submitStep("advanced", { fields: { address: "Dubai", country: "AE" }, documents: [{ kind: "passport", fileName: "passport.jpg" }] });
     await r.compliance.simulateDecision("advanced", true);
-    expect((await r.compliance.getProfile()).level).toBe("advanced");
+    const prof = await r.compliance.getProfile();
+    expect(prof.level).toBe("advanced");
+    expect(prof.tax.residencySource).toBe("verified");
+    await expect(r.compliance.updateTax({ residency: "UK" })).rejects.toThrow(/fixed to your verified address/);
     const before = (await r.portfolio.getPositions("pf_sample" as never)).find((p) => p.assetId === NVLI)!;
     const q2 = await r.trading.quote(req);
     expect(q2.allowed).toBe(true);

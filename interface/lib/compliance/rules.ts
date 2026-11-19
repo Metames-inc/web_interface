@@ -3,6 +3,7 @@
  * ASSUMPTION — every threshold and rule reference below needs legal review before any real use.
  * The engine never executes anything; it only says whether an action is allowed and why.
  */
+import { TIER_ACCESS, tierForClass } from "./tiers";
 import { SUPPORTED_JURISDICTIONS, type AssetClass, type ComplianceCheck, type EligibilityRequest, type EligibilityResult, type Jurisdiction, type KycLevel, type KycProfile } from "@/types";
 
 export const THRESHOLDS = {
@@ -29,8 +30,9 @@ export function requiredTier(req: EligibilityRequest): KycLevel {
       return "basic";
     case "buy":
     case "sell":
+      return req.isPrivatePlacement ? "enhanced" : req.assetClass ? tierForClass(req.assetClass) : "advanced";
     case "withdraw":
-      return req.isPrivatePlacement ? "enhanced" : "advanced";
+      return "advanced";
     case "subscribe":
     case "list_asset":
       return "enhanced";
@@ -42,7 +44,7 @@ const TIER_LABEL: Record<KycLevel, string> = { none: "None", basic: "Basic", adv
 export function evaluateEligibility(
   req: EligibilityRequest,
   p: KycProfile,
-  ctx: { now: Date; restrictedIn?: Jurisdiction[]; isUsDomiciledFund?: boolean; positionWeightAfter?: number },
+  ctx: { now: Date; restrictedIn?: Jurisdiction[]; isUsDomiciledFund?: boolean; positionWeightAfter?: number; volume30dUsd?: number; withdrawnTodayUsd?: number },
 ): EligibilityResult {
   const checks: ComplianceCheck[] = [];
   const res = p.tax.residency;
@@ -52,11 +54,24 @@ export function evaluateEligibility(
   checks.push(
     tierAtLeast(p.level, need)
       ? { id: "kyc", label: `Verification: ${TIER_LABEL[need]}`, severity: "pass", explanation: `Your verification level (${TIER_LABEL[p.level]}) covers this action.` }
-      : { id: "kyc", label: `Verification: ${TIER_LABEL[need]} required`, severity: "block", explanation: `This action needs ${TIER_LABEL[need]} verification. Your current level is ${TIER_LABEL[p.level]}.`, rule: "AML/KYC: BSA/FinCEN CIP (US), EU AMLR, UK MLR 2017, UAE AML Law", fixHref: "/settings?tab=verification" },
+      : { id: "kyc", label: `Verification: ${TIER_LABEL[need]} required`, severity: "block", explanation: `This action needs ${TIER_LABEL[need]} verification. Your current level is ${TIER_LABEL[p.level]}.${req.assetClass && need === "enhanced" && p.level === "advanced" ? " Advanced covers listed equities, ETFs and bonds only." : ""}`, rule: "AML/KYC: BSA/FinCEN CIP (US), EU AMLR, UK MLR 2017, UAE AML Law", fixHref: "/settings/verification" },
   );
 
+  // Tier limits (D33). Only evaluated once the tier itself is sufficient.
+  const access = TIER_ACCESS[p.level];
+  if (tierAtLeast(p.level, need) && req.amountUsd !== undefined && (req.action === "buy" || req.action === "subscribe")) {
+    if (req.amountUsd > access.orderLimitUsd) {
+      checks.push({ id: "order-limit", label: "Above your per-order limit", severity: "block", explanation: `${TIER_LABEL[p.level]} verification allows up to USD ${access.orderLimitUsd.toLocaleString("en-US")} per order.`, fixHref: "/settings/verification" });
+    } else if ((ctx.volume30dUsd ?? 0) + req.amountUsd > access.monthlyLimitUsd) {
+      checks.push({ id: "monthly-limit", label: "Above your 30-day limit", severity: "block", explanation: `${TIER_LABEL[p.level]} verification allows up to USD ${access.monthlyLimitUsd.toLocaleString("en-US")} per 30 days. Used so far: USD ${Math.round(ctx.volume30dUsd ?? 0).toLocaleString("en-US")}.`, fixHref: "/settings/verification" });
+    }
+  }
+  if (req.action === "withdraw" && tierAtLeast(p.level, need) && req.amountUsd !== undefined && (ctx.withdrawnTodayUsd ?? 0) + req.amountUsd > access.dailyWithdrawalUsd) {
+    checks.push({ id: "withdraw-limit", label: "Above your daily payout limit", severity: "block", explanation: `${TIER_LABEL[p.level]} verification allows payouts up to USD ${access.dailyWithdrawalUsd.toLocaleString("en-US")} a day.`, fixHref: "/settings/verification" });
+  }
+
   if (!res) {
-    checks.push({ id: "residency", label: "Residency", severity: "block", explanation: "Set your country of residence so the correct rules apply.", fixHref: "/settings?tab=tax" });
+    checks.push({ id: "residency", label: "Residency", severity: "block", explanation: "Set your country of residence so the correct rules apply.", fixHref: "/settings/tax" });
   } else if (!(SUPPORTED_JURISDICTIONS as readonly string[]).includes(res)) {
     checks.push({ id: "residency", label: "Residency not supported yet", severity: "block", explanation: "Investing is available to residents of the US, UK, Germany, France and the UAE in this version." });
   } else {
@@ -77,21 +92,21 @@ export function evaluateEligibility(
       const ok = ["income", "net_worth", "professional_cert"].includes(p.investor.usAccredited);
       checks.push(ok
         ? { id: "us-accredited", label: "Accredited investor", severity: "pass", explanation: "Accredited status is on file.", rule: "SEC Reg D Rule 506(c)" }
-        : { id: "us-accredited", label: "Accredited investor status required", severity: "block", explanation: `Private placements are limited to accredited investors (income above USD ${THRESHOLDS.usAccreditedIncomeUsd.toLocaleString("en-US")} or net worth above USD ${THRESHOLDS.usAccreditedNetWorthUsd.toLocaleString("en-US")} excluding the primary residence), verified by the platform.`, rule: "SEC Reg D Rule 501(a), 506(c)", fixHref: "/settings?tab=verification" });
+        : { id: "us-accredited", label: "Accredited investor status required", severity: "block", explanation: `Private placements are limited to accredited investors (income above USD ${THRESHOLDS.usAccreditedIncomeUsd.toLocaleString("en-US")} or net worth above USD ${THRESHOLDS.usAccreditedNetWorthUsd.toLocaleString("en-US")} excluding the primary residence), verified by the platform.`, rule: "SEC Reg D Rule 501(a), 506(c)", fixHref: "/settings/verification" });
     } else if (EU.has(res)) {
       if (p.investor.euClient === "professional") {
         checks.push({ id: "eu-client", label: "Professional client", severity: "pass", explanation: "Professional client status is on file.", rule: "MiFID II Annex II" });
       } else {
         checks.push(p.investor.knowledgeTestPassed
           ? { id: "ecsp-test", label: "Entry knowledge test", severity: "pass", explanation: "Knowledge test passed.", rule: "EU ECSP Regulation 2020/1503 Art. 21" }
-          : { id: "ecsp-test", label: "Entry knowledge test required", severity: "block", explanation: "Non-sophisticated investors must pass a knowledge test before investing in private offerings.", rule: "EU ECSP Regulation 2020/1503 Art. 21", fixHref: "/settings?tab=verification" });
+          : { id: "ecsp-test", label: "Entry knowledge test required", severity: "block", explanation: "Non-sophisticated investors must pass a knowledge test before investing in private offerings.", rule: "EU ECSP Regulation 2020/1503 Art. 21", fixHref: "/settings/verification" });
         const nwUsd = p.investor.netWorth ? p.investor.netWorth.minor / 100 : 0;
         const capUsd = Math.max(THRESHOLDS.ecspNonSophisticatedFloorEur * THRESHOLDS.eurUsd, nwUsd * THRESHOLDS.ecspNonSophisticatedPctNetWorth);
         if (amountUsd > capUsd) checks.push({ id: "ecsp-cap", label: "Above the investment warning limit", severity: "warn", explanation: "This amount is above the higher of EUR 1,000 or 5% of your net worth. You will need to confirm that you understand the risk.", rule: "EU ECSP Regulation 2020/1503 Art. 21(7)" });
       }
     } else if (res === "UK") {
       if (p.investor.ukCategory === "not_set") {
-        checks.push({ id: "uk-category", label: "Investor categorisation required", severity: "block", explanation: "Confirm whether you are a restricted, high-net-worth or sophisticated investor before investing in non-readily realisable securities.", rule: "FCA COBS 4.12A", fixHref: "/settings?tab=verification" });
+        checks.push({ id: "uk-category", label: "Investor categorisation required", severity: "block", explanation: "Confirm whether you are a restricted, high-net-worth or sophisticated investor before investing in non-readily realisable securities.", rule: "FCA COBS 4.12A", fixHref: "/settings/verification" });
       } else {
         checks.push({ id: "uk-category", label: "Investor categorisation on file", severity: "pass", explanation: "Your FCA investor category is recorded.", rule: "FCA COBS 4.12A" });
         const nwUsd = p.investor.netWorth ? p.investor.netWorth.minor / 100 : 0;
@@ -107,7 +122,7 @@ export function evaluateEligibility(
     } else if (res === "AE") {
       checks.push(p.investor.aeProfessional
         ? { id: "ae-professional", label: "Professional client", severity: "pass", explanation: "Professional client status is on file.", rule: "DFSA COB 2.3" }
-        : { id: "ae-professional", label: "Professional client status required", severity: "block", explanation: `Private placements are limited to professional clients (for individuals, net assets of at least USD ${THRESHOLDS.aeProfessionalNetAssetsUsd.toLocaleString("en-US")}).`, rule: "DFSA COB 2.3; ADGM COBS", fixHref: "/settings?tab=verification" });
+        : { id: "ae-professional", label: "Professional client status required", severity: "block", explanation: `Private placements are limited to professional clients (for individuals, net assets of at least USD ${THRESHOLDS.aeProfessionalNetAssetsUsd.toLocaleString("en-US")}).`, rule: "DFSA COB 2.3; ADGM COBS", fixHref: "/settings/verification" });
     }
   }
 

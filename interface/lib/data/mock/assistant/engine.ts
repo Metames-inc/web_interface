@@ -12,8 +12,13 @@ import { PORTFOLIO_ID, headlineOf, positions } from "../fixtures/portfolio";
 import { SRC } from "../fixtures/sources";
 import { summaryOf, volatilityBucket } from "../repos/assets";
 import { parseIntentText } from "../repos/strategies";
+import { check, quoteFor } from "../repos/account";
+import { kyc } from "../fixtures/account";
+import { TIER_ACCESS } from "@/lib/compliance/tiers";
+import { toMajor, fromMajor as fromMajorMoney } from "@/lib/money/money";
+import { ccy } from "@/types/money";
 
-export type ScriptId = "screen" | "risks" | "compare" | "opportunities" | "strategy" | "underperformance" | "out_of_coverage" | "insufficient" | "test_error" | "test_partial";
+export type ScriptId = "order" | "withdraw" | "tax" | "eligibility" | "kyc" | "list_asset" | "screen" | "risks" | "compare" | "opportunities" | "strategy" | "underperformance" | "out_of_coverage" | "insufficient" | "test_error" | "test_partial";
 
 export interface ScriptResult {
   id: ScriptId;
@@ -34,6 +39,12 @@ export function matchIntent(text: string): ScriptId {
   if (t.startsWith("test: error")) return "test_error";
   if (t.startsWith("test: partial")) return "test_partial";
   if (/(buy|sell|simulate buying)\b.*\b(if|when)\b.*\$?\d/.test(t)) return "strategy";
+  if (/^(please\s+)?(simulate\s+)?(buy|sell)\s+[\d,.]+/.test(t)) return "order";
+  if (/\b(withdraw|pay ?out)\b/.test(t)) return "withdraw";
+  if (/\b(list|sell|offer)\s+my\s+(property|company|building|asset|business)/.test(t)) return "list_asset";
+  if (/\btax(es)?\b/.test(t)) return "tax";
+  if (/\b(can i (invest|buy)|am i (eligible|allowed)|eligib)/.test(t)) return "eligibility";
+  if (/\b(verif|kyc|unlock|my limits?|verification level)/.test(t)) return "kyc";
   if (/dividend yield|yield\s*>|low volatility/.test(t) && /(find|screen|match)/.test(t)) return "screen";
   if (/underperform|why .*(down|lost|fell)|last month/.test(t)) return "underperformance";
   if (/(biggest|main|top|key) risks?|risks? in my portfolio/.test(t)) return "risks";
@@ -222,9 +233,126 @@ function underperformance(ctx: ContextRef[]): ScriptResult {
   };
 }
 
+/** Finds the asset a message refers to: attached context first, then ticker, then name. */
+export function resolveAsset(text: string, ctx: ContextRef[]): Asset | undefined {
+  const fromCtx = ctxAssets(ctx).map((i) => assetById.get(i)).find(Boolean);
+  if (fromCtx) return fromCtx;
+  const upper = text.toUpperCase();
+  const byTicker = assets.find((a) => new RegExp(`\\b${a.identifier.value.replace(/[-]/g, "\\-")}\\b`).test(upper));
+  if (byTicker) return byTicker;
+  const lower = text.toLowerCase();
+  return assets.find((a) => lower.includes(a.name.toLowerCase()) || lower.includes(a.name.toLowerCase().split(" ")[0]!) && a.name.split(" ")[0]!.length >= 5);
+}
+
+const askWhich = (what: string, ctx: ContextRef[], id: ScriptId): ScriptResult => ({
+  id, title: what, outcome: "partial", contextUsed: used({ contextRefs: ctx }),
+  blocks: [{ id: `blk_q_${Date.now()}`, type: "summary", text: `Which asset do you mean? Name it (for example "NVLI" or "Marina Logistics Park"), or open the asset and use "Ask about this".` }],
+});
+
+function order(text: string, ctx: ContextRef[]): ScriptResult {
+  const a = resolveAsset(text, ctx);
+  if (!a) return askWhich("Order", ctx, "order");
+  const t = text.toLowerCase();
+  const side = /\bsell\b/.test(t) ? "sell" : "buy";
+  const qty = /([\d,.]+)/.exec(t)?.[1]?.replace(/,/g, "") ?? "1";
+  const isPriv = a.class === "private_company" || a.class === "real_estate";
+  const req = { assetId: a.id, side: side as "buy" | "sell", type: "market" as const, quantity: { value: isPriv ? String(Math.max(Number(qty), 1)) : qty } };
+  const q = quoteFor(req);
+  const blocked = q.checks.filter((c) => c.severity === "block");
+  return {
+    id: "order", title: `${side === "buy" ? "Buy" : "Sell"} ${qty} ${a.identifier.value}`, outcome: "complete",
+    contextUsed: used({ contextRefs: ctx, sourceIds: [SRC.market, SRC.ledger], memoryItemIds: mem("mem_05") }),
+    blocks: [
+      { id: id(), type: "summary", text: blocked.length ? `I prepared the order, but it cannot go through yet: ${blocked.map((b) => b.label.toLowerCase()).join("; ")}. Nothing has been executed.` : `I prepared a simulated ${side} of ${qty} ${a.identifier.value}. Review the costs and checks, then confirm. Nothing executes until you do.` },
+      { id: id(), type: "fact", items: [{ text: `${a.name} last price: ${money(a)}.`, sourceId: headlineOf(a).price.sourceId, asOf: headlineOf(a).price.asOf }] },
+      { id: id(), type: "order_draft", request: req, quote: q },
+    ],
+  };
+}
+
+function withdraw(text: string, ctx: ContextRef[]): ScriptResult {
+  const amt = Number(/\$?\s?([\d,.]+)/.exec(text)?.[1]?.replace(/,/g, "") ?? "0") || 1000;
+  const elig = check({ action: "withdraw", amountUsd: amt });
+  return {
+    id: "withdraw", title: `Withdraw USD ${amt.toLocaleString("en-US")}`, outcome: "complete",
+    contextUsed: used({ contextRefs: ctx, sourceIds: [SRC.ledger] }),
+    blocks: [
+      { id: id(), type: "summary", text: elig.allowed ? `I prepared a payout of USD ${amt.toLocaleString("en-US")}. The breakdown shows the fee, VAT on the fee and currency conversion. Confirm to send it (simulated).` : `A payout is not possible yet: ${elig.checks.filter((c) => c.severity === "block").map((c) => c.label.toLowerCase()).join("; ")}.` },
+      { id: id(), type: "payout_draft", amount: fromMajorMoney(amt, ccy("USD")) },
+    ],
+  };
+}
+
+function tax(text: string, ctx: ContextRef[]): ScriptResult {
+  const a = resolveAsset(text, ctx);
+  if (!a) return askWhich("Tax", ctx, "tax");
+  const held = positions.find((p) => p.assetId === a.id);
+  const gain = held ? Math.max(0, Math.round(toMajor(held.unrealizedPnlBase))) : 10_000;
+  const dividend = /dividend|income|distribution/.test(text.toLowerCase());
+  return {
+    id: "tax", title: `Tax on ${a.identifier.value}`, outcome: "complete",
+    contextUsed: used({ contextRefs: ctx, sourceIds: [SRC.ledger, SRC.model], ...(held ? { portfolio: { portfolioId: PORTFOLIO_ID, fields: ["cost basis", "market value"] } } : {}) }),
+    blocks: [
+      { id: id(), type: "summary", text: `${held ? `Your unrealised gain on ${a.name} is about USD ${gain.toLocaleString("en-US")}.` : `You do not hold ${a.name}; the estimate uses an illustrative USD 10,000.`} Below is the estimate for your tax residency, including withholding, credits and reliefs. It is indicative, not tax advice.` },
+      { id: id(), type: "tax_estimate", assetId: a.id, amount: gain, kind: dividend ? "dividend" : "capital_gain" },
+    ],
+  };
+}
+
+function eligibility(text: string, ctx: ContextRef[]): ScriptResult {
+  const a = resolveAsset(text, ctx);
+  if (!a) return askWhich("Eligibility", ctx, "eligibility");
+  const isPriv = a.class === "private_company" || a.class === "real_estate";
+  const r = check({ action: isPriv ? "subscribe" : "buy", assetId: a.id, amountUsd: 25_000 });
+  return {
+    id: "eligibility", title: `Can I invest in ${a.name}?`, outcome: "complete",
+    contextUsed: used({ contextRefs: ctx, sourceIds: [SRC.user] }),
+    blocks: [
+      { id: id(), type: "summary", text: r.allowed ? `Yes. With your current verification and residency you can ${isPriv ? "request a subscription to" : "buy"} ${a.name} (simulated).` : `Not yet. ${r.checks.filter((c) => c.severity === "block").length} check(s) block ${isPriv ? "a subscription" : "an order"}; each one says how to resolve it.` },
+      { id: id(), type: "eligibility", assetId: a.id, result: r },
+    ],
+  };
+}
+
+function kycStatus(ctx: ContextRef[]): ScriptResult {
+  const next = kyc.level === "basic" ? "advanced" : kyc.level === "advanced" ? "enhanced" : null;
+  return {
+    id: "kyc", title: "My verification level", outcome: "complete",
+    contextUsed: used({ contextRefs: ctx, sourceIds: [SRC.user] }),
+    blocks: [
+      { id: id(), type: "summary", text: `You are verified at ${TIER_ACCESS[kyc.level].label}: ${TIER_ACCESS[kyc.level].summary}${next ? ` ${TIER_ACCESS[next].label} unlocks: ${TIER_ACCESS[next].summary.toLowerCase()}` : ""}` },
+      { id: id(), type: "kyc_status" },
+    ],
+  };
+}
+
+function listAsset(ctx: ContextRef[]): ScriptResult {
+  return {
+    id: "list_asset", title: "List an asset", outcome: "complete",
+    contextUsed: used({ contextRefs: ctx }),
+    blocks: [
+      { id: id(), type: "summary", text: "You can offer real estate or shares in a private company to verified investors as a private placement. Compliance reviews every listing before it goes live." },
+      { id: id(), type: "analysis", text: `You need Enhanced verification (you are at ${TIER_ACCESS[kyc.level].label}). Prepare the title or incorporation documents, an independent valuation under 6 months old, and hold the asset in a company or SPV.` },
+      { id: id(), type: "suggestion", items: [{ label: "Start a listing", action: "navigate", href: "/listings/new" }, { label: "Open verification", action: "navigate", href: "/settings/verification" }] },
+    ],
+  };
+}
+
 export function runScript(text: string, ctx: ContextRef[]): ScriptResult {
   const intent = matchIntent(text);
   switch (intent) {
+    case "order":
+      return order(text, ctx);
+    case "withdraw":
+      return withdraw(text, ctx);
+    case "tax":
+      return tax(text, ctx);
+    case "eligibility":
+      return eligibility(text, ctx);
+    case "kyc":
+      return kycStatus(ctx);
+    case "list_asset":
+      return listAsset(ctx);
     case "screen":
       return screen(ctx);
     case "risks":

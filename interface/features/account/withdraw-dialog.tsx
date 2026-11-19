@@ -18,7 +18,7 @@ import { AppLink } from "@/lib/nav";
 import { ccy } from "@/types";
 
 /** Withdraw cash (dividends, net proceeds) to a verified account at an approved bank. Simulated. */
-export function WithdrawDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+export function WithdrawDialog({ open, onOpenChange, initialAmount }: { open: boolean; onOpenChange: (v: boolean) => void; initialAmount?: string }) {
   const r = useRepositories();
   const toast = useToast();
   const invalidate = useInvalidateAccount();
@@ -26,7 +26,7 @@ export function WithdrawDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   const { data: accounts } = useBankAccounts();
   const verified = (accounts ?? []).filter((a) => a.status === "verified");
   const [accountId, setAccountId] = useState<string | undefined>(undefined);
-  const [amount, setAmount] = useState("1000");
+  const [amount, setAmount] = useState(initialAmount ?? "1000");
   const [error, setError] = useState<string | null>(null);
   const acct = accountId ?? verified[0]?.id;
   const amt = Number(amount);
@@ -40,7 +40,7 @@ export function WithdrawDialog({ open, onOpenChange }: { open: boolean; onOpenCh
       <DialogContent title="Withdraw to bank account" description="Pays out available cash to a verified account at an approved bank. Simulated: no money moves.">
         <SimulationBadge />
         {!balance || !accounts ? <LoadingBlock rows={4} /> : verified.length === 0 ? (
-          <p className="text-13 text-text-secondary">Add and verify a bank account first in <AppLink href="/settings?tab=banking" className="text-accent-text underline">Settings, Bank accounts</AppLink>.</p>
+          <p className="text-13 text-text-secondary">Add and verify a bank account first in <AppLink href="/settings/banking" className="text-accent-text underline">Settings, Bank accounts</AppLink>.</p>
         ) : (
           <div className="flex flex-col gap-4">
             <p className="text-13 text-text-secondary">Available: <Num value={{ kind: "money", value: balance.available }} className="text-text-primary" /></p>

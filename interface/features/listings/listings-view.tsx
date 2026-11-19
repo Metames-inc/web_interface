@@ -43,7 +43,7 @@ export function ListingsView() {
         {...(kyc ? { meta: <KycBadge level={kyc.level} /> } : {})}
       />
       {kyc && !canList && (
-        <p role="status" className="rounded-sm border border-warning px-3 py-2 text-13">Listing an asset needs Enhanced verification. <AppLink href="/settings?tab=verification" className="text-accent-text underline">Complete verification</AppLink>.</p>
+        <p role="status" className="rounded-sm border border-warning px-3 py-2 text-13">Listing an asset needs Enhanced verification. <AppLink href="/settings/verification" className="text-accent-text underline">Complete verification</AppLink>.</p>
       )}
       {isLoading || !listings ? <LoadingBlock rows={4} /> : listings.length === 0 ? <EmptyState title="No listings yet" /> : (
         <ul className="grid gap-3 md:grid-cols-2">

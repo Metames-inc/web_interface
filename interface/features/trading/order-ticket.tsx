@@ -26,14 +26,14 @@ import type { Asset, Order, OrderRequest, OrderSide, OrderType } from "@/types";
  * Order ticket (owner request: buy/sell). Execution goes through the brokerage gateway, which is
  * simulated in the MVP (D25). Compliance checks run on every change; a blocked check disables submit.
  */
-export function OrderTicket({ asset, side: initialSide, open, onOpenChange }: { asset: Asset; side: OrderSide; open: boolean; onOpenChange: (v: boolean) => void }) {
+export function OrderTicket({ asset, side: initialSide, open, onOpenChange, initialQuantity }: { asset: Asset; side: OrderSide; open: boolean; onOpenChange: (v: boolean) => void; initialQuantity?: string }) {
   const r = useRepositories();
   const toast = useToast();
   const invalidate = useInvalidateAccount();
   const { data: positions } = usePositions();
   const isPrivate = asset.class === "private_company" || asset.class === "real_estate";
   const [side, setSide] = useState<OrderSide>(isPrivate ? "buy" : initialSide);
-  const [qty, setQty] = useState(isPrivate ? "25000" : "10");
+  const [qty, setQty] = useState(initialQuantity ?? (isPrivate ? "25000" : "10"));
   const [type, setType] = useState<OrderType>("market");
   const last = headlineOf(asset).price.value;
   const [limit, setLimit] = useState(String(toMajor(last)));

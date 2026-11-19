@@ -101,7 +101,7 @@ export function DocumentsPanel({ id }: { id: AssetId }) {
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                   <Badge tone={tone}>{label}</Badge>
                   {locked ? (
-                    <AppLink href={need === "nda" ? "#" : "/settings?tab=verification"} onClick={(e) => { if (need === "nda") { e.preventDefault(); toast({ title: "NDA required", description: "The owner shares this document after an NDA is signed. Not available in this preview." }); } }} className="inline-flex items-center gap-1 text-12 text-text-secondary hover:text-text-primary">
+                    <AppLink href={need === "nda" ? "#" : "/settings/verification"} onClick={(e) => { if (need === "nda") { e.preventDefault(); toast({ title: "NDA required", description: "The owner shares this document after an NDA is signed. Not available in this preview." }); } }} className="inline-flex items-center gap-1 text-12 text-text-secondary hover:text-text-primary">
                       <Lock className="size-3.5" strokeWidth={1.5} aria-hidden />{need === "nda" ? "NDA required" : `Needs ${need} verification`}
                     </AppLink>
                   ) : doc.status === "missing" ? null : (

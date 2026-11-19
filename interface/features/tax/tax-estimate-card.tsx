@@ -24,7 +24,7 @@ export function TaxEstimateCard({ asset, defaultGain }: { asset: Asset; defaultG
     return (
       <Card>
         <CardHeader title="Tax estimate" />
-        <CardBody><p className="text-13 text-text-secondary">Tax estimates are available for residents of the US, UK, Germany, France and the UAE. <AppLink href="/settings?tab=tax" className="text-accent-text underline">Set your tax residency</AppLink>.</p></CardBody>
+        <CardBody><p className="text-13 text-text-secondary">Tax estimates are available for residents of the US, UK, Germany, France and the UAE. <AppLink href="/settings/tax" className="text-accent-text underline">Set your tax residency</AppLink>.</p></CardBody>
       </Card>
     );
   }
