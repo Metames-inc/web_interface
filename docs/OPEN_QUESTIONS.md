@@ -11,7 +11,7 @@ Ranked by impact. Full context: `docs/IMPLEMENTATION_PLAN.md` section 5.
 | Q5 | High | Typed confirmation only (no hold-to-confirm, a11y) | Typed | Open |
 | Q6 | Medium | Authorization as `?step=authorize` vs new route | Query-param step | Open |
 | Q7 | Medium | `public/brand/logo.svg` missing | Neutral placeholder | Open |
-| Q8 | Medium | Extra dependencies: cva, clsx, tailwind-merge, cmdk, @axe-core/playwright, tsx | Wait for approval | Open |
+| Q8 | Medium | Extra dependencies: cva, clsx, tailwind-merge, cmdk, @axe-core/playwright, tsx | Installed on "start" instruction | Closed |
 | Q9 | Medium | Money as integer minor units | Adopt | Open |
 | Q10 | Medium | What jurisdiction changes in MVP | Mock restrictions → out-of-coverage | Open |
 | Q11 | Medium | Locale/currency defaults | USD, en-US; GBP/EUR/AED/SAR selectable | Open |
