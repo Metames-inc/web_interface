@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Inter } from "next/font/google";
+import { Geist_Mono, Inter, Merriweather } from "next/font/google";
 import type { ReactNode } from "react";
 import { THEME_BOOTSTRAP_SCRIPT } from "@/stores/ui.store";
 import { Providers } from "./providers";
@@ -7,6 +7,8 @@ import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], display: "swap" });
+// Wordmark only (D19): bold serif matching the supplied logo lockup. Not used for UI text.
+const wordmark = Merriweather({ variable: "--font-wordmark-face", subsets: ["latin"], weight: ["900"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "AssetsAI", template: "%s · AssetsAI" },
@@ -22,7 +24,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       data-theme="dark"
       data-density="comfortable"
-      className={`${inter.variable} ${geistMono.variable}`}
+      className={`${inter.variable} ${geistMono.variable} ${wordmark.variable}`}
       suppressHydrationWarning
     >
       <head>

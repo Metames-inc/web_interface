@@ -4,13 +4,13 @@ Ranked by impact. Full context: `docs/IMPLEMENTATION_PLAN.md` section 5.
 
 | # | Impact | Question | Default if unanswered | Status |
 |---|---|---|---|---|
-| Q1 | Critical | Git remote (container is ephemeral) | Local git; blocks end of Phase 1 | Open |
+| Q1 | Critical | Git remote (container is ephemeral) | Metames-inc/web_interface | Closed |
 | Q2 | High | Counsel review of advice/promotion framing before external demos (UK/US/UAE) | No external demo until reviewed | Open |
 | Q3 | High | Real public tickers vs fully fictional instruments | Fully fictional | Open |
 | Q4 | High | Approve positive/negative/warning colour values | Proposed values, ASSUMPTION | Open |
 | Q5 | High | Typed confirmation only (no hold-to-confirm, a11y) | Typed | Open |
 | Q6 | Medium | Authorization as `?step=authorize` vs new route | Query-param step | Open |
-| Q7 | Medium | `public/brand/logo.svg` missing | Neutral placeholder | Open |
+| Q7 | Medium | Official logo SVG | Vector redraw from supplied raster (D19) | Open |
 | Q8 | Medium | Extra dependencies: cva, clsx, tailwind-merge, cmdk, @axe-core/playwright, tsx | Installed on "start" instruction | Closed |
 | Q9 | Medium | Money as integer minor units | Adopt | Open |
 | Q10 | Medium | What jurisdiction changes in MVP | Mock restrictions → out-of-coverage | Open |

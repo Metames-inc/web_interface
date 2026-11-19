@@ -80,6 +80,10 @@ export interface Strategy {
   lastCheckedAt?: ISODateTime;
   validation?: ValidationResult;
   authorization?: AuthorizationProof;
+  /** Open questions from the intent parser; cleared as the user resolves them. */
+  ambiguities?: AmbiguityFlag[];
+  /** Simulated fills recorded when conditions trigger. Never real orders. */
+  fills?: { conditionId: string; at: ISODateTime; price: Money; quantity: Quantity; action: TriggerCondition["action"] }[];
   isSimulation: true;
 }
 

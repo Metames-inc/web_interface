@@ -25,4 +25,4 @@ pnpm verify         # typecheck, lint, unit tests, build (includes contrast and 
 pnpm test:e2e       # Playwright: axe accessibility, keyboard, screenshots (needs a production build)
 ```
 
-Status: Phase 1 (foundations) complete. Phase 2 (shell and Assistant) next.
+Status: Phases 1–4 complete (full simulated interface). Reports in `docs/phase-reports/`.

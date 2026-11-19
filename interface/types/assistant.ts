@@ -35,9 +35,15 @@ export type AIBlock =
     })
   | (BlockBase & { type: "asset_card"; assetId: AssetId })
   | (BlockBase & { type: "comparison"; assetIds: AssetId[] })
-  | (BlockBase & { type: "chart"; assetId: AssetId; title: string })
+  | (BlockBase & {
+      type: "chart";
+      title: string;
+      units: string;
+      series: { kind: "asset"; assetId: AssetId; range: "1M" | "3M" | "1Y" } | { kind: "portfolio_vs_benchmark"; portfolioId: PortfolioId };
+    })
   | (BlockBase & { type: "exposure"; portfolioId: PortfolioId; dimension: string })
-  | (BlockBase & { type: "strategy_draft"; draft: StrategySpecDraft });
+  | (BlockBase & { type: "strategy_draft"; draft: StrategySpecDraft })
+  | (BlockBase & { type: "notice"; tone: "partial" | "out_of_coverage"; text: string });
 
 export interface ContextUsed {
   portfolio?: { portfolioId: PortfolioId; fields: string[] };

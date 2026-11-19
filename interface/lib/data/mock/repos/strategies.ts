@@ -97,7 +97,7 @@ export function createStrategyRepository(): StrategyRepository {
     parseIntent: (text, ctx) => delay(parseIntentText(text, ctx)),
     async saveDraft(draft) {
       const at = nowIso();
-      const s: Strategy = { id: `st_new_${++n}` as StrategyId, status: "draft", spec: draft.spec, sourceText: draft.sourceText, createdAt: at, updatedAt: at, isSimulation: true };
+      const s: Strategy = { id: `st_new_${++n}` as StrategyId, status: "draft", spec: draft.spec, sourceText: draft.sourceText, createdAt: at, updatedAt: at, ambiguities: draft.ambiguities, isSimulation: true };
       strategies.unshift(s);
       strategyEvents.push({ id: `se_new_${n}`, strategyId: s.id, from: null, to: "draft", actor: "ai", at, note: "Spec drafted from your instruction." });
       appendAudit({ actor: "ai", action: "strategy.draft", summary: `Drafted strategy '${s.spec.title}'`, parameters: { strategy: s.id }, status: "success", entity: { kind: "strategy", id: s.id } });
@@ -107,6 +107,8 @@ export function createStrategyRepository(): StrategyRepository {
       const s = find(id);
       if (!isEditable(s.status)) throw new Error(`Strategy in status ${s.status} cannot be edited`);
       s.spec = { ...s.spec, ...patch };
+      // An ambiguity is resolved once the user sets the field it refers to.
+      if (s.ambiguities) s.ambiguities = s.ambiguities.filter((a) => !(a.field in patch) || (patch as Record<string, unknown>)[a.field as string] == null);
       if (s.status === "validated") move(s, "draft", "user", "Spec edited; validation must run again.");
       delete s.validation;
       delete s.authorization;
@@ -144,6 +146,28 @@ export function createStrategyRepository(): StrategyRepository {
     async cancel(id, reason) {
       const s = find(id);
       move(s, "cancelled", "user", reason ? `Cancelled: ${reason}` : "Cancelled by user.");
+      return delay(s);
+    },
+    async runSimulatedCheck(id) {
+      const s = find(id);
+      if (s.status !== "active") throw new Error(`Only active strategies are checked (status: ${s.status})`);
+      s.lastCheckedAt = nowIso();
+      const done = new Set((s.fills ?? []).map((f) => f.conditionId));
+      const next = s.spec.conditions.find((c) => !done.has(c.id));
+      if (!next) {
+        move(s, "triggered", "system", "All conditions already met.");
+        move(s, "completed", "system", "Nothing left to monitor.");
+        return delay(s);
+      }
+      // Deterministic simulation: the next price check reaches the next condition's threshold.
+      const qty = s.spec.size?.kind === "quantity" ? s.spec.size.quantity : { value: "0" };
+      s.fills = [...(s.fills ?? []), { conditionId: next.id, at: nowIso(), price: next.threshold, quantity: qty, action: next.action }];
+      const verb = next.action === "simulate_buy" ? "Simulated buy" : "Simulated sell";
+      move(s, "triggered", "system", `${verb} of ${qty.value} recorded at the threshold price. No real order was placed.`);
+      appendAudit({ actor: "system", action: "simulation.fill", summary: `${verb} of ${qty.value} for '${s.spec.title}'`, parameters: { strategy: s.id, condition: next.id }, status: "success", entity: { kind: "strategy", id: s.id } });
+      const maxOrders = s.spec.limits.maxOrders ?? s.spec.conditions.length;
+      if (s.fills.length >= Math.min(maxOrders, s.spec.conditions.length)) move(s, "completed", "system", "All conditions met; strategy complete.");
+      else move(s, "active", "system", "Monitoring continues for the remaining condition.");
       return delay(s);
     },
     getEvents: (id) => delay(strategyEvents.filter((e) => e.strategyId === id).sort((a, b) => (a.at < b.at ? -1 : 1))),

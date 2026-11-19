@@ -33,6 +33,7 @@ import type {
   OnboardingState,
   Page,
   PageReq,
+  Performance,
   Portfolio,
   PortfolioId,
   PortfolioRisk,
@@ -79,6 +80,7 @@ export interface PortfolioRepository {
   getRisks(id: PortfolioId): Promise<PortfolioRisk[]>;
   getTransactions(id: PortfolioId, page?: PageReq): Promise<Page<Transaction>>;
   getFxRates(): Promise<FxRate[]>;
+  getPerformance(id: PortfolioId, range: "1M" | "3M" | "1Y"): Promise<Performance>;
 }
 
 export interface WatchlistRepository {
@@ -111,6 +113,8 @@ export interface StrategyRepository {
   resume(id: StrategyId): Promise<Strategy>;
   cancel(id: StrategyId, reason?: string): Promise<Strategy>;
   getEvents(id: StrategyId): Promise<StrategyEvent[]>;
+  /** Runs one simulated price check. May move active → triggered → active/completed. Never executes. */
+  runSimulatedCheck(id: StrategyId): Promise<Strategy>;
 }
 
 export interface MonitoringRepository {

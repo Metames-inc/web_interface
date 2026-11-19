@@ -8,6 +8,7 @@ import { USD, assetById } from "../fixtures/assets";
 import { CASH, fxRates, portfolio, positions } from "../fixtures/portfolio";
 import { SRC } from "../fixtures/sources";
 import { delay } from "../util";
+import { performance } from "../fixtures/performance";
 
 const CONCENTRATION_THRESHOLD: Record<ExposureDimension, number> = {
   asset_class: 0.6,
@@ -99,10 +100,10 @@ function risks(): PortfolioRisk[] {
     },
     {
       id: "r2",
-      title: "Technology sector concentration",
-      plainLanguage: `Information Technology is ${formatPct(tech?.weight ?? 0, { digits: 1 })} of the portfolio, the largest single sector exposure among equities.`,
+      title: "Technology holdings are small but volatile",
+      plainLanguage: `Information Technology is only ${formatPct(tech?.weight ?? 0, { digits: 1 })} of the portfolio, but both holdings have 30-day volatility above 35%, so the sector moves the total more than its weight suggests.`,
       severity: "medium",
-      methodology: "Sector weights group single-stock holdings by sector; funds and bonds are grouped separately. Threshold for a concentration warning is 25%.",
+      methodology: "Sector weights group single-stock holdings by sector; funds and bonds are grouped separately. The sector is below the 25% concentration threshold; the flag is raised on volatility, not on weight.",
       dataPoints: [{ label: "Information Technology", value: formatPct(tech?.weight ?? 0, { digits: 1 }), sourceId: SRC.model, asOf: MOCK_NOW_ISO }],
     },
     {
@@ -131,5 +132,6 @@ export function createPortfolioRepository(): PortfolioRepository {
     getRisks: () => delay(risks()),
     getTransactions: () => delay({ items: transactions, total: transactions.length }),
     getFxRates: () => delay(fxRates),
+    getPerformance: (_id, range) => delay(performance(range)),
   };
 }

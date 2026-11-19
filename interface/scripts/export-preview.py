@@ -1,6 +1,8 @@
 """
-Builds a self-contained static preview of /design-system into ./preview for sharing
-as a private claude.ai Artifact. Usage:  STATIC_EXPORT=1 pnpm next build && python3 scripts/export-preview.py
+Builds a self-contained static preview of the whole app into ./preview for sharing as a
+private claude.ai Artifact. Usage:
+  NEXT_PUBLIC_PREVIEW_SPA=1 STATIC_EXPORT=1 pnpm next build && python3 scripts/export-preview.py
+The app runs from app/preview with hash routes (D18).
 
 Why the rewrites: the Artifact serves files under an unknown sub-path, so every
 absolute "/_next/" reference (HTML and the embedded React payload) becomes "./_next/",
@@ -14,8 +16,11 @@ out, dst = root / "out", root / "preview" / "app"
 shutil.rmtree(root / "preview", ignore_errors=True)
 shutil.copytree(out / "_next", dst / "_next")
 shutil.copytree(out / "brand", dst / "brand")
+for extra in ("icon.svg",):
+    if (out / extra).exists():
+        shutil.copy(out / extra, dst / extra)
 
-html = (out / "design-system.html").read_text(encoding="utf-8")
+html = (out / "preview.html").read_text(encoding="utf-8")
 html = html.replace('"/_next/', '"./_next/').replace('\\"/_next/', '\\"./_next/').replace('href="/brand/', 'href="./brand/')
 html = html.replace("<head>", '<head><script>self.TURBOPACK_CHUNK_BASE_PATH="./_next/"</script>', 1)
 (dst / "index.html").write_text(html, encoding="utf-8")

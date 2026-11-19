@@ -38,7 +38,7 @@ export function Select({
         {...(ariaLabel ? { "aria-label": ariaLabel } : {})}
         {...(describedBy ? { "aria-describedby": describedBy } : {})}
         className={cn(
-          "inline-flex h-(--control-h) w-full items-center justify-between gap-2 rounded-sm border border-border-strong bg-surface-raised px-3 text-14 text-text-primary transition-state hover:border-text-secondary disabled:cursor-not-allowed disabled:opacity-50 data-placeholder:text-text-muted",
+          "inline-flex h-(--control-h) w-full items-center justify-between gap-2 whitespace-nowrap rounded-sm [&>span]:truncate border border-border-strong bg-surface-raised px-3 text-14 text-text-primary transition-state hover:border-text-secondary disabled:cursor-not-allowed disabled:opacity-50 data-placeholder:text-text-muted",
           className,
         )}
       >

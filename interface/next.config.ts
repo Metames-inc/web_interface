@@ -5,9 +5,9 @@ const isExport = process.env.STATIC_EXPORT === "1";
 
 const nextConfig: NextConfig = {
   ...(isExport ? { output: "export" as const, images: { unoptimized: true } } : {}),
-  // Partial prerendering is not supported by static export.
-  cacheComponents: !isExport,
-  partialPrefetching: !isExport,
+  // ASSUMPTION (D17): Cache Components / PPR off. The MVP is client-rendered over mock repositories;
+  // there is no server data to cache, and PPR is incompatible with the static preview export.
+  cacheComponents: false,
   turbopack: {
     rules: {
       "*.css": {

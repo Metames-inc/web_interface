@@ -1,5 +1,11 @@
-<!-- PLACEHOLDER (OPEN_QUESTIONS Q7): neutral mark until the real /public/brand/logo.svg is supplied. Not a brand design. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-  <circle cx="16" cy="16" r="13"/>
-  <circle cx="16" cy="16" r="8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="#0a0a0a">
+<!-- Redraw of the AssetsAI mark from the supplied raster (D19). Replace with the official SVG. -->
+<path d="M2.00 50.00A48 48 0 0 1 16.06 16.06Q51.66 21.25 65.16 47.21A14 14 0 0 0 57.92 39.31Q30.84 28.50 2.00 50.00Z" fill-opacity="0.21"/>
+<path d="M16.06 16.06A48 48 0 0 1 50.00 2.00Q71.50 30.84 64.69 57.92A14 14 0 0 0 65.16 47.21Q51.66 21.25 16.06 16.06Z" fill-opacity="0.21"/>
+<path d="M50.00 2.00A48 48 0 0 1 83.94 16.06Q78.75 51.66 56.79 65.16A14 14 0 0 0 64.69 57.92Q71.50 30.84 50.00 2.00Z" fill-opacity="0.43"/>
+<path d="M83.94 16.06A48 48 0 0 1 98.00 50.00Q69.16 71.50 46.08 64.69A14 14 0 0 0 56.79 65.16Q78.75 51.66 83.94 16.06Z" fill-opacity="0.75"/>
+<path d="M98.00 50.00A48 48 0 0 1 83.94 83.94Q48.34 78.75 38.84 56.79A14 14 0 0 0 46.08 64.69Q69.16 71.50 98.00 50.00Z" fill-opacity="0.97"/>
+<path d="M83.94 83.94A48 48 0 0 1 50.00 98.00Q28.50 69.16 39.31 46.08A14 14 0 0 0 38.84 56.79Q48.34 78.75 83.94 83.94Z" fill-opacity="0.97"/>
+<path d="M50.00 98.00A48 48 0 0 1 16.06 83.94Q21.25 48.34 47.21 38.84A14 14 0 0 0 39.31 46.08Q28.50 69.16 50.00 98.00Z" fill-opacity="0.75"/>
+<path d="M16.06 83.94A48 48 0 0 1 2.00 50.00Q30.84 28.50 57.92 39.31A14 14 0 0 0 47.21 38.84Q21.25 48.34 16.06 83.94Z" fill-opacity="0.43"/>
 </svg>

@@ -99,3 +99,16 @@ export interface FxRate {
   asOf: ISODateTime;
   sourceId: SourceId;
 }
+
+export interface PerformancePoint {
+  t: string; // ISO date
+  portfolio: number; // index, 100 = start
+  benchmark: number;
+}
+export interface Performance {
+  portfolioId: PortfolioId;
+  benchmarkName: string;
+  points: PerformancePoint[];
+  sourceId: SourceId;
+  asOf: ISODateTime;
+}

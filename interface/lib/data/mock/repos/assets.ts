@@ -7,72 +7,19 @@ import type {
   AssetId,
   AssetQuery,
   AssetRelationship,
-  AssetSummary,
   Comparison,
   ComparisonRow,
   SeriesRange,
   Sourced,
   TimeSeries,
-  VolatilityBucket,
 } from "@/types";
-import { isoDate, isoDateTime, type Ratio } from "@/types/money";
+import { isoDate, isoDateTime } from "@/types/money";
 import { MOCK_NOW, MOCK_NOW_ISO, daysAgo } from "../clock";
 import { assetById, assets } from "../fixtures/assets";
-import { headlineOf } from "../fixtures/portfolio";
+import { headlineOf, summaryOf, volatilityBucket, volatilityOf, yieldOf } from "@/lib/assets/derive";
+export { summaryOf, volatilityBucket };
 import { SRC } from "../fixtures/sources";
 import { delay, hash, prng } from "../util";
-
-function volatilityOf(a: Asset): Sourced<Ratio> | undefined {
-  switch (a.class) {
-    case "equity":
-      return a.equity.volatility30d;
-    case "etf":
-      return a.etf.volatility30d;
-    case "crypto":
-      return a.crypto.volatility30d;
-    default:
-      return undefined;
-  }
-}
-export function volatilityBucket(a: Asset): VolatilityBucket | undefined {
-  if (a.class === "bond") return a.bond.duration.value > 5 ? "moderate" : "low";
-  const v = volatilityOf(a)?.value;
-  if (v === undefined) return undefined;
-  return v < 0.15 ? "low" : v <= 0.3 ? "moderate" : "high";
-}
-function yieldOf(a: Asset): Sourced<Ratio> | undefined {
-  switch (a.class) {
-    case "equity":
-      return a.equity.dividendYield;
-    case "etf":
-      return a.etf.distributionYield;
-    case "bond":
-      return a.bond.yieldToMaturity;
-    case "real_estate":
-      return a.realEstate.capRate;
-    default:
-      return undefined;
-  }
-}
-
-export function summaryOf(a: Asset): AssetSummary {
-  const { price, change1d } = headlineOf(a);
-  const y = yieldOf(a);
-  const vb = volatilityBucket(a);
-  return {
-    id: a.id,
-    class: a.class,
-    name: a.name,
-    identifier: a.identifier,
-    region: a.region,
-    currency: a.currency,
-    headline: price,
-    ...(change1d ? { change1d } : {}),
-    ...(y ? { yield: y } : {}),
-    ...(vb ? { volatility: vb } : {}),
-    isSample: true,
-  };
-}
 
 function matches(a: Asset, q: AssetQuery): boolean {
   const s = summaryOf(a);

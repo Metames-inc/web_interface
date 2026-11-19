@@ -2,13 +2,14 @@
  * One multi-currency sample portfolio (USD base) with 15 positions across USD, GBP, AED and SAR.
  * Values are derived from asset fixtures so every number is internally consistent.
  */
-import { add, convert, fromMajor, money, multiplyByQuantity, subtract, sum, toMajor } from "@/lib/money/money";
-import type { Asset, AssetId } from "@/types/asset";
-import { ratio, type CurrencyCode, type Money, type Ratio } from "@/types/money";
+import { add, convert, fromMajor, multiplyByQuantity, subtract, sum, toMajor } from "@/lib/money/money";
+import type { AssetId } from "@/types/asset";
+import { ratio, type CurrencyCode, type Money } from "@/types/money";
 import type { Account, AccountId, FxRate, Portfolio, PortfolioId, Position } from "@/types/portfolio";
-import type { Sourced } from "@/types/source";
 import { MOCK_NOW_ISO } from "../clock";
 import { AED, GBP, SAR, USD, getAsset } from "./assets";
+import { headlineOf } from "@/lib/assets/derive";
+export { headlineOf };
 import { SRC } from "./sources";
 
 export const PORTFOLIO_ID = "pf_sample" as PortfolioId;
@@ -31,24 +32,6 @@ export function fxToUsd(c: CurrencyCode): number {
   const r = fxRates.find((f) => f.base === c && f.quote === USD);
   if (!r) throw new Error(`No FX rate for ${c}/USD`);
   return r.rate;
-}
-
-/** Headline price + 1-day change for any asset class. */
-export function headlineOf(a: Asset): { price: Sourced<Money>; change1d?: Sourced<Ratio> } {
-  switch (a.class) {
-    case "equity":
-      return { price: a.equity.price, change1d: a.equity.change1d };
-    case "etf":
-      return { price: a.etf.nav, change1d: a.etf.change1d };
-    case "bond":
-      return { price: a.bond.cleanPrice, change1d: a.bond.change1d };
-    case "crypto":
-      return { price: a.crypto.price, change1d: a.crypto.change1d };
-    case "private_company":
-      return { price: a.privateCo.lastValuation ?? { value: money(0, a.currency), sourceId: SRC.privateMarkets, asOf: a.asOf } };
-    case "real_estate":
-      return { price: a.realEstate.estimatedValue };
-  }
 }
 
 interface Holding {
